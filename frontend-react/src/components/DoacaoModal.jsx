@@ -183,7 +183,7 @@ export default function DoacaoModal({ animal, ong, modalidade = 'AVULSA', onFech
 
             {!usuario?.documento && (
               <label className="field">
-                <span>CPF ou CNPJ (obrigatório no Asaas)</span>
+                <span>CPF ou CNPJ</span>
                 <input
                   required
                   maxLength={30}
@@ -191,6 +191,7 @@ export default function DoacaoModal({ animal, ong, modalidade = 'AVULSA', onFech
                   onChange={(e) => setDocumento(e.target.value)}
                   placeholder="000.000.000-00"
                 />
+                <span className="field-help">Usado para emitir sua cobrança com segurança.</span>
               </label>
             )}
 
@@ -271,8 +272,8 @@ export default function DoacaoModal({ animal, ong, modalidade = 'AVULSA', onFech
                 : padrinho ? 'Ir para pagamento da assinatura' : 'Ir para pagamento'}
             </button>
             <p className="hint small">
-              Checkout hospedado (Asaas): nenhum dado de cartão é digitado ou salvo neste site. A meta do animal
-              só é atualizada após a confirmação do pagamento.
+              Pagamento seguro via Asaas: os dados do seu cartão não são digitados nem salvos neste site. A meta do
+              animal é atualizada assim que o pagamento é confirmado.
             </p>
           </form>
         )}

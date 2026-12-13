@@ -1,4 +1,4 @@
-import { ESPECIES } from './constantes.js';
+import { canonizarEspecie, ESPECIES } from './constantes.js';
 
 export function normalizar(texto) {
   return String(texto ?? '')
@@ -24,7 +24,7 @@ function porData(sentido) {
 }
 
 export function especiesAnunciadas(lista) {
-  const presentes = new Set(lista.map((a) => a.especie).filter(Boolean));
+  const presentes = new Set(lista.map((a) => canonizarEspecie(a.especie)).filter(Boolean));
   const conhecidas = ESPECIES.filter((e) => e !== 'Outro' && presentes.has(e));
   const outras = [...presentes]
     .filter((e) => !ESPECIES.includes(e))
@@ -37,10 +37,11 @@ export function filtrarEOrdenar(
   { busca = '', ordem = 'padrao', urgentes = false, especie = '', status = 'todos' }
 ) {
   const termo = normalizar(busca);
+  const especieAlvo = canonizarEspecie(especie);
   const filtrada = lista.filter((animal) => {
     if (status !== 'todos' && animal.status !== status) return false;
     if (urgentes && !animal.urgente) return false;
-    if (especie && animal.especie !== especie) return false;
+    if (especieAlvo && canonizarEspecie(animal.especie) !== especieAlvo) return false;
     if (!termo) return true;
     return normalizar(animal.nome).includes(termo);
   });

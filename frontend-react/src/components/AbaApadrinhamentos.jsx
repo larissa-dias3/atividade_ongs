@@ -33,6 +33,7 @@ export default function AbaApadrinhamentos() {
   const [itens, setItens] = useState(null);
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState(null);
+  const [sincronizandoId, setSincronizandoId] = useState(null);
 
   const carregar = useCallback(async () => {
     const [assinaturas, animais] = await Promise.all([
@@ -71,6 +72,25 @@ export default function AbaApadrinhamentos() {
 
   const ativos = itens.filter((item) => situacao(item).rotulo === 'Ativa');
   const totalMensal = ativos.reduce((soma, item) => soma + Number(item.valor || 0), 0);
+
+  async function sincronizar(item) {
+    setSincronizandoId(item.id);
+    try {
+      const atualizada = await api.sincronizarAssinatura(item.id);
+      if (atualizada.status === 'ATIVA') {
+        toast(`Apadrinhamento de ${item.animal?.nome || 'animal'} confirmado!`);
+      } else if (atualizada.status === 'CANCELADA') {
+        toast('Assinatura cancelada.', 'erro');
+      } else {
+        toast('Pagamento ainda pendente de confirmação.');
+      }
+      await carregar();
+    } catch (e) {
+      toast(e.message || 'Não foi possível atualizar o status.', 'erro');
+    } finally {
+      setSincronizandoId(null);
+    }
+  }
 
   async function confirmarCancelamento() {
     const alvo = cancelando;
@@ -138,14 +158,24 @@ export default function AbaApadrinhamentos() {
                         </Link>
                       )}
                       {pendente && !rotaInterna && item.invoiceUrl && (
-                        <a
-                          className="btn btn-sm btn-primary"
-                          href={item.invoiceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Pagar no Asaas
-                        </a>
+                        <>
+                          <a
+                            className="btn btn-sm btn-primary"
+                            href={item.invoiceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Pagar no Asaas
+                          </a>
+                          <button
+                            className="btn btn-sm btn-ghost"
+                            type="button"
+                            disabled={sincronizandoId === item.id}
+                            onClick={() => sincronizar(item)}
+                          >
+                            {sincronizandoId === item.id ? 'Atualizando...' : 'Atualizar'}
+                          </button>
+                        </>
                       )}
                       {(ativa || pendente) && (
                         <button

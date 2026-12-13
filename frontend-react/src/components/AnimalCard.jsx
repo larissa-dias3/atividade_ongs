@@ -43,7 +43,9 @@ export default function AnimalCard({ animal, children }) {
           </div>
           {animal.status === 'ATIVO'
             ? <span className="badge badge-ok">Ativo</span>
-            : <span className="badge badge-muted">Inativo</span>}
+            : animal.metaAtingida
+              ? <span className="badge badge-meta">Meta atingida</span>
+              : <span className="badge badge-muted">Inativo</span>}
         </div>
         {animal.publicadoEm && (
           <p className="animal-meta">Publicado em {fmtData(animal.publicadoEm)}</p>

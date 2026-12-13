@@ -136,13 +136,13 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
   return (
     <form className="form-grid" onSubmit={enviar}>
       <label className="field">
-        <span>Nome</span>
+        <span>Nome do animal</span>
         <input required maxLength={60} placeholder="Ex.: Mel" value={form.nome} onChange={mudar('nome')} />
       </label>
       <label className="field">
         <span>Espécie</span>
         <select required value={form.especie} onChange={mudar('especie')}>
-          <option value="">Selecione</option>
+          <option value="">Selecione a espécie</option>
           {ESPECIES.map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
       </label>
@@ -155,40 +155,71 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
       <label className="field">
         <span>Gênero</span>
         <select required value={form.genero} onChange={mudar('genero')}>
-          <option value="">Selecione</option>
+          <option value="">Selecione o gênero</option>
           {GENEROS.map((g) => <option key={g} value={g}>{g}</option>)}
         </select>
       </label>
-      <label className="field">
-        <span>Idade</span>
-        <div className="idade-campo">
-          <input type="number" min="0" max="999" placeholder="Ex.: 3" value={form.idadeNumero} onChange={mudar('idadeNumero')} />
-          <select value={form.idadeUnidade} onChange={mudar('idadeUnidade')}>
+      <div className="field">
+        <span id="idade-animal-label">
+          Idade aproximada <small className="field-opt">(opcional)</small>
+        </span>
+        <div className="idade-campo" role="group" aria-labelledby="idade-animal-label">
+          <input
+            type="number"
+            min="0"
+            max="999"
+            inputMode="numeric"
+            placeholder="Ex.: 3"
+            aria-label="Quantidade da idade"
+            value={form.idadeNumero}
+            onChange={mudar('idadeNumero')}
+          />
+          <span className="idade-divisor" aria-hidden="true" />
+          <select
+            aria-label="Unidade de tempo da idade"
+            value={form.idadeUnidade}
+            onChange={mudar('idadeUnidade')}
+          >
             <option value="dias">Dias</option>
             <option value="meses">Meses</option>
             <option value="anos">Anos</option>
           </select>
         </div>
-      </label>
+      </div>
       <label className="field">
         <span>Meta de arrecadação (R$)</span>
-        <input type="number" min="1" step="0.01" required placeholder="1200" value={form.meta} onChange={mudar('meta')} />
+        <input type="number" min="1" step="0.01" required placeholder="Ex.: 1200" value={form.meta} onChange={mudar('meta')} />
+        <span className="field-help">Ao atingir 100%, o anúncio é concluído automaticamente.</span>
       </label>
       <label className="field">
-        <span>Mensalidade sugerida para apadrinhamento (R$, opcional)</span>
-        <input type="number" min="0" step="0.01" placeholder="50" value={form.mensalidadeSugerida} onChange={mudar('mensalidadeSugerida')} />
+        <span>
+          Mensalidade sugerida (R$) <small className="field-opt">(opcional)</small>
+        </span>
+        <input type="number" min="0" step="0.01" placeholder="Ex.: 50" value={form.mensalidadeSugerida} onChange={mudar('mensalidadeSugerida')} />
+        <span className="field-help">Valor sugerido para quem desejar apadrinhar mensalmente.</span>
       </label>
       <label className="field full">
-        <span>Descrição</span>
-        <textarea required placeholder="História e situação do animal" value={form.descricao} onChange={mudar('descricao')} />
+        <span>História e situação do animal</span>
+        <textarea
+          required
+          placeholder="Conte o resgate, estado de saúde e como a doação vai ajudar."
+          value={form.descricao}
+          onChange={mudar('descricao')}
+        />
       </label>
       <label className="field full">
-        <span>Necessidades (separadas por vírgula)</span>
-        <input placeholder="Ração, consultas, castração" value={form.necessidades} onChange={mudar('necessidades')} />
+        <span>
+          Necessidades <small className="field-opt">(opcional)</small>
+        </span>
+        <input placeholder="Ex.: Ração, consultas, castração" value={form.necessidades} onChange={mudar('necessidades')} />
+        <span className="field-help">Separe cada necessidade por vírgula para exibir em etiquetas no card.</span>
       </label>
 
       <div className="field full">
-        <span>Itens para doação (o doador escolhe o que quer levar)</span>
+        <span>
+          Itens físicos para doação <small className="field-opt">(opcional)</small>
+        </span>
+        <span className="field-help">Liste itens específicos que o doador pode escolher levar até a ONG.</span>
         <div className="itens-editor">
           {itens.map((item, indice) => {
             const doado = item.status === 'DOADO';
@@ -222,17 +253,24 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
         </button>
       </div>
 
-      <label className="filtro-check full">
+      <label className="urgente-box full">
         <input
           type="checkbox"
           checked={form.urgente}
           onChange={(evento) => setForm((atual) => ({ ...atual, urgente: evento.target.checked }))}
         />
-        Caso urgente
+        <span>
+          <strong>Marcar como caso urgente</strong>
+          <small className="field-help">Destaca o animal no topo da vitrine com o selo de urgência.</small>
+        </span>
       </label>
+
       <label className="field full">
-        <span>Foto do animal (opcional, JPEG/PNG/WebP até 2 MB)</span>
+        <span>
+          Foto do animal <small className="field-opt">(opcional)</small>
+        </span>
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} />
+        <span className="field-help">Formatos aceitos: JPEG, PNG ou WebP até 2 MB.</span>
         {fotoPrevia && (
           <div>
             <img className="foto-previa" src={srcFoto(fotoPrevia)} alt="Prévia da foto" />

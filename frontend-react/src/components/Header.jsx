@@ -76,7 +76,10 @@ export default function Header() {
               {estaAutenticado ? (
                 <Link className="btn btn-primary btn-sm" to={rotaPainel}>Meu painel</Link>
               ) : (
-                <Link className="btn btn-primary btn-sm" to="/login">Login / Criar conta</Link>
+                <>
+                  <Link className="nav-link" to="/login">Entrar</Link>
+                  <Link className="btn btn-primary btn-sm" to="/cadastro">Criar conta</Link>
+                </>
               )}
             </nav>
           )}

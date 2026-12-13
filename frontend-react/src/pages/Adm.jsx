@@ -252,6 +252,7 @@ function PerfilOng({ ong, onSalvar }) {
     nome: ong.nome || '',
     telefone: ong.telefone || '',
     descricao: ong.descricao || '',
+    historia: ong.historia || '',
     chavePix: ong.chavePix || '',
     tipoChavePix: ong.tipoChavePix || TIPOS_PIX[0]
   });
@@ -280,8 +281,30 @@ function PerfilOng({ ong, onSalvar }) {
           <input maxLength={30} value={form.telefone} onChange={mudar('telefone')} />
         </label>
         <label className="field full">
-          <span>Descrição</span>
-          <textarea maxLength={4000} value={form.descricao} onChange={mudar('descricao')} />
+          <span>
+            Resumo da atuação <small className="field-opt">(exibido nos cards)</small>
+          </span>
+          <textarea
+            maxLength={4000}
+            placeholder="Descreva em poucas linhas a missão e o trabalho da ONG ou protetor."
+            value={form.descricao}
+            onChange={mudar('descricao')}
+          />
+        </label>
+        <label className="field full">
+          <span>
+            História de vida <small className="field-opt">(exibida no perfil para os doadores)</small>
+          </span>
+          <textarea
+            rows={5}
+            maxLength={8000}
+            placeholder="Conte como o projeto começou, os desafios superados e as vidas já transformadas."
+            value={form.historia}
+            onChange={mudar('historia')}
+          />
+          <span className="field-help">
+            Compartilhar sua história aproxima os doadores e fortalece a confiança nas campanhas.
+          </span>
         </label>
         <label className="field">
           <span>Chave PIX</span>

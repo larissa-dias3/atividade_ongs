@@ -9,7 +9,7 @@ function textoAtualizacao(item) {
   return `${data}${item.texto || item.descricao || ''}`;
 }
 
-export default function DetalhesAnimal({ animal, ong, onFechar, onDoar }) {
+export default function DetalhesAnimal({ animal, ong, onFechar, onDoar, onVerOng }) {
   const necessidades = animal.necessidades || [];
   const atualizacoes = Array.isArray(animal.atualizacoes) ? animal.atualizacoes : [];
   const foto = animal.fotoUrl || animal.foto;
@@ -48,9 +48,19 @@ export default function DetalhesAnimal({ animal, ong, onFechar, onDoar }) {
 
       <div className="detalhe-bloco">
         <h4>Quem cuida</h4>
-        {ongNome && <p>{ongNome}</p>}
+        {ongNome && <p><strong>{ongNome}</strong></p>}
         {ongTelefone && <p>Tel: {ongTelefone}</p>}
         {ongEndereco && <p>{ongEndereco}</p>}
+        {onVerOng && (
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            style={{ marginTop: '0.5rem' }}
+            onClick={onVerOng}
+          >
+            Conhecer perfil e história da ONG
+          </button>
+        )}
       </div>
 
       <div className="detalhe-bloco">

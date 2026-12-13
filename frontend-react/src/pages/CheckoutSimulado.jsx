@@ -88,8 +88,8 @@ export default function CheckoutSimulado() {
     <section className="cadastro" style={{ maxWidth: '620px', margin: '1rem auto' }}>
       <div className="page-head">
         <div>
-          <h1>Checkout Simulado</h1>
-          <p className="muted">Ambiente local de demonstração (em modo Asaas, esta tela é hospedada no gateway).</p>
+          <h1>Confirmação de pagamento</h1>
+          <p className="muted">Revise os dados da sua contribuição para concluir o pagamento.</p>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export default function CheckoutSimulado() {
       {doacao.status === 'PENDENTE' ? (
         <div className="form-actions" style={{ marginTop: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" type="button" disabled={processando} onClick={aprovar}>
-            {processando ? 'Processando...' : 'Simular pagamento aprovado'}
+            {processando ? 'Processando...' : 'Confirmar pagamento'}
           </button>
           <button className="btn btn-danger" type="button" disabled={processando} onClick={cancelar}>
             Cancelar cobrança
@@ -124,8 +124,8 @@ export default function CheckoutSimulado() {
       )}
 
       <p className="hint small" style={{ marginTop: '1rem' }}>
-        Nenhum dado de cartão é coletado ou armazenado pelo CentralPets. No modo Asaas Sandbox, o pagamento é
-        processado na página segura do gateway e confirmado automaticamente via Webhook.
+        Nenhum dado de cartão é coletado ou armazenado pelo CentralPets. O pagamento é processado com segurança e a
+        meta do animal é atualizada após a confirmação.
       </p>
     </section>
   );
