@@ -7,7 +7,18 @@ function modalidade(doacao) {
 }
 
 function forma(doacao) {
-  return doacao.formaPagamento === 'CARTAO' ? 'Cartão de crédito' : 'Pix';
+  if (doacao.formaPagamento === 'CARTAO') {
+    return doacao.parcelas && doacao.parcelas > 1
+      ? `Cartão de crédito (${doacao.parcelas}x)`
+      : 'Cartão de crédito';
+  }
+  return 'Pix';
+}
+
+function badgeStatus(status) {
+  if (status === 'DOADO') return { texto: 'Doado', classe: 'badge-ok' };
+  if (status === 'CANCELADA') return { texto: 'Cancelada', classe: 'badge-muted' };
+  return { texto: 'Pendente', classe: 'badge-muted' };
 }
 
 export default function TabelaDoacoes({ doacoes, mapaAnimais = null }) {
@@ -27,22 +38,23 @@ export default function TabelaDoacoes({ doacoes, mapaAnimais = null }) {
           </tr>
         </thead>
         <tbody>
-          {doacoes.map((doacao) => (
-            <tr key={doacao.id}>
-              <td>{fmtData(doacao.data)}</td>
-              <td>{doacao.id}</td>
-              {mapaAnimais && <td>{mapaAnimais.get(String(doacao.animalId)) || '—'}</td>}
-              <td>{doacao.doadorNome || 'Anônimo'}</td>
-              <td>{modalidade(doacao)}</td>
-              <td>{forma(doacao)}</td>
-              <td className="valor">{fmtMoeda(doacao.valor)}</td>
-              <td>
-                <span className="badge badge-ok">
-                  {doacao.status === 'CANCELADA' ? 'Cancelada' : 'Doado'}
-                </span>
-              </td>
-            </tr>
-          ))}
+          {doacoes.map((doacao) => {
+            const st = badgeStatus(doacao.status);
+            return (
+              <tr key={doacao.id}>
+                <td>{fmtData(doacao.data)}</td>
+                <td>{doacao.id}</td>
+                {mapaAnimais && <td>{mapaAnimais.get(String(doacao.animalId)) || '—'}</td>}
+                <td>{doacao.doadorNome || 'Anônimo'}</td>
+                <td>{modalidade(doacao)}</td>
+                <td>{forma(doacao)}</td>
+                <td className="valor">{fmtMoeda(doacao.valor)}</td>
+                <td>
+                  <span className={`badge ${st.classe}`}>{st.texto}</span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

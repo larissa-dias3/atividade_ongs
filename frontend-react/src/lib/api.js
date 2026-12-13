@@ -212,7 +212,7 @@ export async function reativarAnimal(id) {
   });
 }
 
-/* ===== Doações ===== */
+/* ===== Doações e Pagamentos ===== */
 
 export async function listarDoacoes(filtro = {}) {
   let doacoes = await http('/doacoes');
@@ -231,14 +231,42 @@ export async function listarMinhasDoacoes() {
   return [...doacoes].sort((a, b) => new Date(b.data) - new Date(a.data));
 }
 
-export async function criarDoacao({ animalId, valor }) {
+export async function obterDoacao(id) {
+  return http(`/doacoes/${id}`);
+}
+
+export async function criarDoacao({
+  animalId,
+  valor,
+  modalidade = 'AVULSA',
+  formaPagamento = 'PIX',
+  parcelas = null
+}) {
   return http('/doacoes', {
     method: 'POST',
-    body: JSON.stringify({ animalId, valor })
+    body: JSON.stringify({
+      animalId,
+      valor,
+      modalidade,
+      formaPagamento,
+      parcelas
+    })
   });
 }
 
-/* ===== Apadrinhamentos ===== */
+export async function sincronizarDoacao(id) {
+  return http(`/doacoes/${id}/sincronizar`, { method: 'POST' });
+}
+
+export async function confirmarPagamentoSimulado(id) {
+  return http(`/pagamentos/simulado/doacoes/${id}/confirmar`, { method: 'POST' });
+}
+
+export async function cancelarPagamentoSimulado(id) {
+  return http(`/pagamentos/simulado/doacoes/${id}/cancelar`, { method: 'POST' });
+}
+
+/* ===== Apadrinhamentos e Assinaturas ===== */
 
 export async function listarAfilhados(padrinhoId) {
   if (padrinhoId == null) return [];
@@ -259,23 +287,17 @@ export async function desapadrinharAnimal(animalId, padrinhoId) {
   return http(`/animais/${animalId}/padrinhos/${padrinhoId}`, { method: 'DELETE' });
 }
 
-export async function listarAssinaturas(padrinhoId) {
-  const afilhados = await listarAfilhados(padrinhoId);
-  return afilhados.map((animal) => ({
-    id: `ass-${animal.id}-${padrinhoId}`,
-    animalId: animal.id,
-    padrinhoId,
-    valor: Number(animal.mensalidadeSugerida ?? 0),
-    inicio: null,
-    status: 'ATIVA',
-    canceladoEm: null
-  }));
+export async function listarAssinaturas() {
+  return http('/assinaturas/minhas');
 }
 
-export async function iniciarApadrinhamento({ animalId, padrinhoId }) {
-  return apadrinharAnimal(animalId, padrinhoId);
+export async function criarAssinatura({ animalId, valor }) {
+  return http('/assinaturas', {
+    method: 'POST',
+    body: JSON.stringify({ animalId, valor })
+  });
 }
 
-export async function cancelarApadrinhamento(assinatura) {
-  return desapadrinharAnimal(assinatura.animalId, assinatura.padrinhoId);
+export async function cancelarApadrinhamento(assinaturaId) {
+  return http(`/assinaturas/${assinaturaId}`, { method: 'DELETE' });
 }

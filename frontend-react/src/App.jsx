@@ -9,6 +9,7 @@ import Cadastro from './pages/Cadastro.jsx';
 import Usuario from './pages/Usuario.jsx';
 import Adm from './pages/Adm.jsx';
 import Conta from './pages/Conta.jsx';
+import CheckoutSimulado from './pages/CheckoutSimulado.jsx';
 
 function RotaProtegida({ perfisPermitidos, children }) {
   const { estaAutenticado, perfil, carregando } = useAuth();
@@ -43,6 +44,14 @@ export default function App() {
               element={(
                 <RotaProtegida>
                   <Conta />
+                </RotaProtegida>
+              )}
+            />
+            <Route
+              path="/checkout-simulado/doacoes/:id"
+              element={(
+                <RotaProtegida>
+                  <CheckoutSimulado />
                 </RotaProtegida>
               )}
             />
