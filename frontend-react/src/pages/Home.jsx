@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import * as api from '../lib/api.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { rotaDoPerfil } from '../lib/state.js';
-import { ESPECIES_PLURAL } from '../constantes.js';
+import { canonizarEspecie, ESPECIES_PLURAL } from '../constantes.js';
 import { especiesAnunciadas } from '../filtros.js';
 import AnimalCard from '../components/AnimalCard.jsx';
 
@@ -32,7 +32,9 @@ export default function Home() {
 
   const destinoAcao = estaAutenticado ? rotaDoPerfil(perfil) : '/login';
   const especiesAtivas = especiesAnunciadas(animais);
-  const visiveis = filtro === 'Todos' ? animais : animais.filter((a) => a.especie === filtro);
+  const visiveis = filtro === 'Todos'
+    ? animais
+    : animais.filter((a) => canonizarEspecie(a.especie) === filtro);
 
   return (
     <>
