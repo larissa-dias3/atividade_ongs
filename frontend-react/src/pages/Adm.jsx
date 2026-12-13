@@ -20,13 +20,6 @@ const ROTULOS_ABA = {
 
 const TIPOS_PIX = ['CPF/CNPJ', 'E-mail', 'Telefone', 'Chave aleatória'];
 
-function normalizar(texto) {
-  return String(texto ?? '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
 function dataLocal(valor) {
   const bruto = String(valor ?? '');
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(bruto) ? `${bruto}T12:00:00` : bruto);
@@ -239,22 +232,37 @@ function AbaDoacoes({ doacoes, animais }) {
 
 
 
+function enderecoInicialOng(ong) {
+  const det = ong?.enderecoDetalhes;
+  return {
+    cep: det?.cep || '',
+    rua: det?.rua || '',
+    numero: det?.numero || '',
+    complemento: det?.complemento || '',
+    cidade: det?.cidade || '',
+    uf: det?.uf || ''
+  };
+}
+
 function PerfilOng({ ong, onSalvar }) {
   const [form, setForm] = useState({
     nome: ong.nome || '',
     telefone: ong.telefone || '',
     descricao: ong.descricao || '',
     chavePix: ong.chavePix || '',
-    tipoChavePix: ong.tipoChavePix || TIPOS_PIX[0],
-    endereco: ong.endereco || ''
+    tipoChavePix: ong.tipoChavePix || TIPOS_PIX[0]
   });
+  const [enderecoDetalhes, setEnderecoDetalhes] = useState(() => enderecoInicialOng(ong));
 
   const mudar = (campo) => (evento) =>
     setForm((atual) => ({ ...atual, [campo]: evento.target.value }));
 
   function enviar(evento) {
     evento.preventDefault();
-    onSalvar(form);
+    onSalvar({
+      ...form,
+      enderecoDetalhes
+    });
   }
 
   return (
@@ -262,19 +270,19 @@ function PerfilOng({ ong, onSalvar }) {
       <div className="form-grid">
         <label className="field">
           <span>Nome (ONG, protetor ou pessoa)</span>
-          <input required value={form.nome} onChange={mudar('nome')} />
+          <input required maxLength={120} value={form.nome} onChange={mudar('nome')} />
         </label>
         <label className="field">
           <span>Telefone</span>
-          <input value={form.telefone} onChange={mudar('telefone')} />
+          <input maxLength={30} value={form.telefone} onChange={mudar('telefone')} />
         </label>
         <label className="field full">
           <span>Descrição</span>
-          <textarea value={form.descricao} onChange={mudar('descricao')} />
+          <textarea maxLength={4000} value={form.descricao} onChange={mudar('descricao')} />
         </label>
         <label className="field">
           <span>Chave PIX</span>
-          <input required value={form.chavePix} onChange={mudar('chavePix')} />
+          <input required maxLength={160} value={form.chavePix} onChange={mudar('chavePix')} />
         </label>
         <label className="field">
           <span>Tipo de chave PIX</span>
@@ -282,10 +290,8 @@ function PerfilOng({ ong, onSalvar }) {
             {TIPOS_PIX.map((tipo) => <option key={tipo}>{tipo}</option>)}
           </select>
         </label>
-        <label className="field full">
-          <span>Endereço</span>
-          <input value={form.endereco} onChange={mudar('endereco')} />
-        </label>
+
+        <CamposEndereco valor={enderecoDetalhes} onChange={setEnderecoDetalhes} />
       </div>
       <div className="form-actions">
         <button className="btn btn-primary" type="submit">Salvar dados da ONG</button>
@@ -305,7 +311,7 @@ export default function Adm() {
 
   const carregar = useCallback(async () => {
     const [ong, animais, doacoes] = await Promise.all([
-      api.getOng(),
+      api.getMinhaOng(),
       api.listarAnimais(),
       api.listarDoacoes()
     ]);

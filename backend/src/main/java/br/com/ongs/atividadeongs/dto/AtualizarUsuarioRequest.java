@@ -1,5 +1,6 @@
 package br.com.ongs.atividadeongs.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 
 public record AtualizarUsuarioRequest(
@@ -7,6 +8,12 @@ public record AtualizarUsuarioRequest(
         String nome,
 
         @Size(max = 30, message = "O telefone deve ter até 30 caracteres.")
-        String telefone
+        String telefone,
+
+        @Size(max = 30, message = "O CPF/CNPJ deve ter até 30 caracteres.")
+        String documento,
+
+        @Valid
+        EnderecoDto endereco
 ) {
 }

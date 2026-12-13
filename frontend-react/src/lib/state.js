@@ -7,6 +7,10 @@ export const PERFIS = {
     label: 'Administrador (ONG)',
     descricao: 'Cadastre animais, defina necessidades, acompanhe metas e veja todas as doações recebidas.'
   },
+  PROTETOR: {
+    label: 'ONG / Protetor',
+    descricao: 'Gerencie os animais da sua ONG, acompanhe metas e visualize as doações recebidas.'
+  },
   USUARIO: {
     label: 'Doador',
     descricao: 'Faça doações via PIX ou cartão para qualquer animal e acompanhe as metas.'
@@ -18,7 +22,7 @@ export const PERFIS = {
 };
 
 export function rotaDoPerfil(perfil) {
-  if (perfil === 'ADM') return '/adm';
+  if (perfil === 'ADM' || perfil === 'PROTETOR') return '/adm';
   if (perfil === 'USUARIO' || perfil === 'PADRINHO') return '/usuario';
   return '/';
 }

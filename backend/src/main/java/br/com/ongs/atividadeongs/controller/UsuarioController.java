@@ -2,6 +2,7 @@ package br.com.ongs.atividadeongs.controller;
 
 import br.com.ongs.atividadeongs.dto.AlterarSenhaRequest;
 import br.com.ongs.atividadeongs.dto.AtualizarUsuarioRequest;
+import br.com.ongs.atividadeongs.dto.AuthResponse;
 import br.com.ongs.atividadeongs.dto.UsuarioResponse;
 import br.com.ongs.atividadeongs.exception.RecursoNaoEncontradoException;
 import br.com.ongs.atividadeongs.models.PerfilUsuario;
@@ -69,11 +70,10 @@ public class UsuarioController {
     }
 
     @PutMapping("/me/senha")
-    public ResponseEntity<Void> alterarSenha(
+    public ResponseEntity<AuthResponse> alterarSenha(
             @Valid @RequestBody AlterarSenhaRequest dados,
             Authentication authentication
     ) {
-        authService.alterarSenha(authentication.getName(), dados);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(authService.alterarSenha(authentication.getName(), dados));
     }
 }

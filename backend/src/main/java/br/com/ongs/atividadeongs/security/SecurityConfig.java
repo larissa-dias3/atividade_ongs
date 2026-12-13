@@ -56,6 +56,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/error").permitAll()
 
                         // Autenticação pública
                         .requestMatchers(HttpMethod.POST, "/api/auth/registrar", "/api/auth/login").permitAll()
@@ -63,20 +64,23 @@ public class SecurityConfig {
 
                         // Leitura pública
                         .requestMatchers("/api/status").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/ong", "/api/animais/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/ong", "/api/animais", "/api/animais/*").permitAll()
                         .requestMatchers("/", "/index.html", "/assets/**", "/css/**", "/js/**",
                                 "/data/**", "/favicon.ico", "/uploads/**").permitAll()
 
-                        // Administração
-                        .requestMatchers(HttpMethod.PUT, "/api/ong").hasRole("ADM")
-                        .requestMatchers(HttpMethod.GET, "/api/doacoes").hasRole("ADM")
+                        // Administração global
                         .requestMatchers("/api/usuarios/todos").hasRole("ADM")
-                        .requestMatchers("/api/animais/**").hasRole("ADM")
+
+                        // Gestão da ONG / Protetor
+                        .requestMatchers(HttpMethod.GET, "/api/ong/minha").hasAnyRole("ADM", "PROTETOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/ong").hasAnyRole("ADM", "PROTETOR")
+                        .requestMatchers(HttpMethod.GET, "/api/doacoes").hasAnyRole("ADM", "PROTETOR")
+                        .requestMatchers("/api/animais/**").hasAnyRole("ADM", "PROTETOR")
 
                         // Doações do usuário autenticado
                         .requestMatchers("/api/doacoes/**").authenticated()
 
-                        // Dados do próprio usuário / administração
+                        // Dados do próprio usuário
                         .requestMatchers("/api/usuarios/**").authenticated()
 
                         .anyRequest().authenticated())

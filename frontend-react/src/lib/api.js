@@ -70,14 +70,29 @@ export async function login(email, senha) {
   });
 }
 
-export async function registrar({ nome, email, senha, telefone }) {
+export async function registrar({
+  nome,
+  email,
+  senha,
+  telefone,
+  perfil = 'DOADOR',
+  documento = null,
+  endereco = null,
+  tipoChavePix = null,
+  chavePix = null
+}) {
   return http('/auth/registrar', {
     method: 'POST',
     body: JSON.stringify({
       nome,
       email,
       senha,
-      telefone: telefone || null
+      telefone: telefone || null,
+      perfil,
+      documento: documento || null,
+      endereco,
+      tipoChavePix: tipoChavePix || null,
+      chavePix: chavePix || null
     }),
     ignorar401: true
   });
@@ -97,10 +112,10 @@ export async function listarUsuarios() {
   return http('/usuarios/todos');
 }
 
-export async function atualizarMe({ nome, telefone }) {
+export async function atualizarMe({ nome, telefone, documento, endereco }) {
   return http('/usuarios/me', {
     method: 'PATCH',
-    body: JSON.stringify({ nome, telefone })
+    body: JSON.stringify({ nome, telefone, documento, endereco })
   });
 }
 
@@ -115,6 +130,10 @@ export async function alterarSenha({ senhaAtual, novaSenha }) {
 
 export async function getOng() {
   return http('/ong');
+}
+
+export async function getMinhaOng() {
+  return http('/ong/minha');
 }
 
 export async function atualizarOng(dados) {

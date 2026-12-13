@@ -6,6 +6,8 @@ import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { rotaDoPerfil } from '../lib/state.js';
 
+const TIPOS_PIX = ['CPF/CNPJ', 'E-mail', 'Telefone', 'Chave aleatória'];
+
 export default function Cadastro() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -16,6 +18,8 @@ export default function Cadastro() {
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
   const [senha, setSenha] = useState('');
+  const [tipoChavePix, setTipoChavePix] = useState('');
+  const [chavePix, setChavePix] = useState('');
   const [endereco, setEndereco] = useState({
     cep: '',
     rua: '',
@@ -55,6 +59,16 @@ export default function Cadastro() {
       setErro('A senha deve ter pelo menos 8 caracteres.');
       return;
     }
+    if (tipoPerfil === 'PROTETOR') {
+      if (!tipoChavePix) {
+        setErro('Selecione o tipo da chave PIX da ONG/Protetor.');
+        return;
+      }
+      if (!chavePix.trim()) {
+        setErro('Informe a chave PIX para receber doações.');
+        return;
+      }
+    }
 
     setEnviando(true);
     try {
@@ -62,7 +76,12 @@ export default function Cadastro() {
         nome: nomeLimpo,
         email: emailLimpo,
         senha,
-        telefone: telefone.trim() || null
+        telefone: telefone.trim() || null,
+        perfil: tipoPerfil,
+        documento: documento.trim() || null,
+        endereco,
+        tipoChavePix: tipoPerfil === 'PROTETOR' ? tipoChavePix : null,
+        chavePix: tipoPerfil === 'PROTETOR' ? chavePix.trim() : null
       });
       toast('Conta criada com sucesso!');
       setUsuarioCriado(criado);
@@ -111,6 +130,7 @@ export default function Cadastro() {
           <span>CPF ou CNPJ</span>
           <input
             name="documento"
+            maxLength={30}
             value={documento}
             onChange={(e) => setDocumento(e.target.value)}
           />
@@ -159,18 +179,27 @@ export default function Cadastro() {
           <>
             <label className="field">
               <span>Tipo da chave PIX para receber doações</span>
-              <select name="tipoChavePix" defaultValue="">
+              <select
+                name="tipoChavePix"
+                required
+                value={tipoChavePix}
+                onChange={(e) => setTipoChavePix(e.target.value)}
+              >
                 <option value="">Selecione</option>
-                <option>E-mail</option>
-                <option>Telefone</option>
-                <option>CPF</option>
-                <option>CNPJ</option>
-                <option>Chave aleatória</option>
+                {TIPOS_PIX.map((tipo) => (
+                  <option key={tipo} value={tipo}>{tipo}</option>
+                ))}
               </select>
             </label>
             <label className="field">
               <span>Chave PIX para receber as doações</span>
-              <input name="chavePix" />
+              <input
+                name="chavePix"
+                required
+                maxLength={160}
+                value={chavePix}
+                onChange={(e) => setChavePix(e.target.value)}
+              />
             </label>
           </>
         )}

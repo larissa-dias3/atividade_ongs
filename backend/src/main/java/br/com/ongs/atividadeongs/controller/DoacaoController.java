@@ -26,7 +26,7 @@ public class DoacaoController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADM')")
+    @PreAuthorize("hasAnyRole('ADM', 'PROTETOR')")
     public ResponseEntity<List<DoacaoResponse>> listar() {
         return ResponseEntity.ok(doacaoService.listar());
     }

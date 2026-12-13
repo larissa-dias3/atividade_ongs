@@ -15,6 +15,7 @@ export default function Header() {
   const { usuario, perfil, estaAutenticado, logout } = useAuth();
   const info = perfil ? PERFIS[perfil] : null;
   const naHome = pathname === '/';
+  const naConta = pathname === '/conta';
   const [ativa, setAtiva] = useState('');
 
   useEffect(() => {
@@ -81,6 +82,10 @@ export default function Header() {
           )}
           {estaAutenticado && info && (
             <>
+              {naConta && (
+                <Link className="link" to={rotaPainel}>Meu painel</Link>
+              )}
+              <Link className="link" to="/conta">Minha conta</Link>
               <span className="badge" title={usuario?.email || ''}>
                 {usuario?.nome ? `${usuario.nome} · ${info.label}` : info.label}
               </span>

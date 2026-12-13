@@ -29,7 +29,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const tokenSalvo = getToken();
     if (!tokenSalvo) {
-      setCarregando(false);
       return undefined;
     }
 
@@ -55,21 +54,28 @@ export function AuthProvider({ children }) {
     };
   }, [encerrarLocal]);
 
-  const login = useCallback(async (email, senha) => {
-    const resposta = await api.login(email, senha);
+  const atualizarSessao = useCallback((resposta) => {
     setSessao(resposta);
-    setToken(resposta.accessToken);
-    setUsuario(resposta.usuario);
+    if (resposta.accessToken) setToken(resposta.accessToken);
+    if (resposta.usuario) setUsuario(resposta.usuario);
     return resposta.usuario;
   }, []);
 
+  const atualizarUsuarioLocal = useCallback((dados) => {
+    salvarUsuarioLocal(dados);
+    setUsuario(dados);
+    return dados;
+  }, []);
+
+  const login = useCallback(async (email, senha) => {
+    const resposta = await api.login(email, senha);
+    return atualizarSessao(resposta);
+  }, [atualizarSessao]);
+
   const registrar = useCallback(async (dados) => {
     const resposta = await api.registrar(dados);
-    setSessao(resposta);
-    setToken(resposta.accessToken);
-    setUsuario(resposta.usuario);
-    return resposta.usuario;
-  }, []);
+    return atualizarSessao(resposta);
+  }, [atualizarSessao]);
 
   const logout = useCallback(async () => {
     try {
@@ -85,10 +91,8 @@ export function AuthProvider({ children }) {
 
   const recarregarUsuario = useCallback(async () => {
     const dados = await api.me();
-    salvarUsuarioLocal(dados);
-    setUsuario(dados);
-    return dados;
-  }, []);
+    return atualizarUsuarioLocal(dados);
+  }, [atualizarUsuarioLocal]);
 
   const valor = useMemo(
     () => ({
@@ -100,9 +104,21 @@ export function AuthProvider({ children }) {
       login,
       registrar,
       logout,
-      recarregarUsuario
+      recarregarUsuario,
+      atualizarSessao,
+      atualizarUsuarioLocal
     }),
-    [token, usuario, carregando, login, registrar, logout, recarregarUsuario]
+    [
+      token,
+      usuario,
+      carregando,
+      login,
+      registrar,
+      logout,
+      recarregarUsuario,
+      atualizarSessao,
+      atualizarUsuarioLocal
+    ]
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
