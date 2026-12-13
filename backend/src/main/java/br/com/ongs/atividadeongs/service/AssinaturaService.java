@@ -8,14 +8,17 @@ import br.com.ongs.atividadeongs.exception.CredenciaisInvalidasException;
 import br.com.ongs.atividadeongs.exception.RecursoNaoEncontradoException;
 import br.com.ongs.atividadeongs.models.Animal;
 import br.com.ongs.atividadeongs.models.Assinatura;
+import br.com.ongs.atividadeongs.models.Doacao;
 import br.com.ongs.atividadeongs.models.FormaPagamento;
 import br.com.ongs.atividadeongs.models.ModalidadeDoacao;
 import br.com.ongs.atividadeongs.models.PerfilUsuario;
 import br.com.ongs.atividadeongs.models.StatusAssinatura;
+import br.com.ongs.atividadeongs.models.StatusDoacao;
 import br.com.ongs.atividadeongs.models.Usuario;
 import br.com.ongs.atividadeongs.payment.PaymentGateway;
 import br.com.ongs.atividadeongs.repository.AnimalRepository;
 import br.com.ongs.atividadeongs.repository.AssinaturaRepository;
+import br.com.ongs.atividadeongs.repository.DoacaoRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -31,6 +34,7 @@ public class AssinaturaService {
     private final AssinaturaRepository assinaturaRepository;
     private final AnimalRepository animalRepository;
     private final UsuarioRepository usuarioRepository;
+    private final DoacaoRepository doacaoRepository;
     private final DoacaoService doacaoService;
     private final PaymentGateway paymentGateway;
 
@@ -38,12 +42,14 @@ public class AssinaturaService {
             AssinaturaRepository assinaturaRepository,
             AnimalRepository animalRepository,
             UsuarioRepository usuarioRepository,
+            DoacaoRepository doacaoRepository,
             DoacaoService doacaoService,
             PaymentGateway paymentGateway
     ) {
         this.assinaturaRepository = assinaturaRepository;
         this.animalRepository = animalRepository;
         this.usuarioRepository = usuarioRepository;
+        this.doacaoRepository = doacaoRepository;
         this.doacaoService = doacaoService;
         this.paymentGateway = paymentGateway;
     }
@@ -66,6 +72,30 @@ public class AssinaturaService {
         Assinatura assinatura = assinaturaRepository.findById(doacao.assinaturaId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Assinatura não encontrada."));
         return AssinaturaResponse.from(assinatura);
+    }
+
+    @Transactional
+    public AssinaturaResponse sincronizar(Long id, String email) {
+        Usuario usuario = buscarUsuario(email);
+        Assinatura assinatura = assinaturaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Assinatura não encontrada."));
+
+        if (usuario.getPerfil() != PerfilUsuario.ADM
+                && !Objects.equals(assinatura.getUsuario().getId(), usuario.getId())) {
+            throw new AccessDeniedException("Você só pode sincronizar suas próprias assinaturas.");
+        }
+
+        if (assinatura.getStatus() == StatusAssinatura.PENDENTE) {
+            doacaoRepository.findByAssinaturaIdOrderByDataDesc(assinatura.getId())
+                    .stream()
+                    .filter(d -> d.getStatus() == StatusDoacao.PENDENTE)
+                    .findFirst()
+                    .ifPresent(d -> doacaoService.sincronizar(d.getId(), email));
+        }
+
+        Assinatura atualizada = assinaturaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Assinatura não encontrada."));
+        return AssinaturaResponse.from(atualizada);
     }
 
     @Transactional
