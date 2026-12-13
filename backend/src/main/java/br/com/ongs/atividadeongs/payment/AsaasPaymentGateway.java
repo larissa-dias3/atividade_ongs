@@ -14,9 +14,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,7 +65,6 @@ public class AsaasPaymentGateway implements PaymentGateway {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("customer", customerId);
         body.put("billingType", billingType);
-        body.put("value", doacao.getValor());
         body.put("dueDate", LocalDate.now().plusDays(1).toString());
         body.put("description", "Doação para " + animal.getNome());
         body.put("externalReference", "doacao:" + doacao.getId());
@@ -74,11 +72,10 @@ public class AsaasPaymentGateway implements PaymentGateway {
         if (doacao.getFormaPagamento() == FormaPagamento.CARTAO
                 && doacao.getParcelas() != null
                 && doacao.getParcelas() > 1) {
-            int parcelas = doacao.getParcelas();
-            BigDecimal valorParcela = doacao.getValor()
-                    .divide(BigDecimal.valueOf(parcelas), 2, RoundingMode.HALF_UP);
-            body.put("installmentCount", parcelas);
-            body.put("installmentValue", valorParcela);
+            body.put("installmentCount", doacao.getParcelas());
+            body.put("totalValue", doacao.getValor());
+        } else {
+            body.put("value", doacao.getValor());
         }
 
         Map<String, Object> resposta = post("/payments", body);
@@ -145,6 +142,8 @@ public class AsaasPaymentGateway implements PaymentGateway {
                     .uri("/subscriptions/{id}", gatewaySubscriptionId)
                     .retrieve()
                     .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            throw new RegraNegocioException(extrairErroAsaas("Não foi possível cancelar a assinatura no Asaas", e));
         } catch (RestClientException e) {
             throw new RegraNegocioException("Não foi possível cancelar a assinatura no Asaas: " + e.getMessage());
         }
@@ -202,6 +201,8 @@ public class AsaasPaymentGateway implements PaymentGateway {
                     .retrieve()
                     .body(MAP_TYPE);
             return resposta == null ? Map.of() : resposta;
+        } catch (RestClientResponseException e) {
+            throw new RegraNegocioException(extrairErroAsaas("Erro no pagamento Asaas", e));
         } catch (RestClientException e) {
             throw new RegraNegocioException("Erro ao comunicar com o Asaas: " + e.getMessage());
         }
@@ -214,9 +215,26 @@ public class AsaasPaymentGateway implements PaymentGateway {
                     .retrieve()
                     .body(MAP_TYPE);
             return resposta == null ? Map.of() : resposta;
+        } catch (RestClientResponseException e) {
+            throw new RegraNegocioException(extrairErroAsaas("Erro ao consultar pagamento no Asaas", e));
         } catch (RestClientException e) {
             throw new RegraNegocioException("Erro ao consultar o Asaas: " + e.getMessage());
         }
+    }
+
+    private String extrairErroAsaas(String prefixo, RestClientResponseException e) {
+        try {
+            Map<String, Object> corpo = e.getResponseBodyAs(MAP_TYPE);
+            if (corpo != null && corpo.get("errors") instanceof List<?> erros && !erros.isEmpty()) {
+                Object primeiro = erros.get(0);
+                if (primeiro instanceof Map<?, ?> mapa && mapa.get("description") != null) {
+                    return prefixo + ": " + mapa.get("description");
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // fallback abaixo
+        }
+        return prefixo + " (HTTP " + e.getStatusCode().value() + ").";
     }
 
     @SuppressWarnings("unchecked")
