@@ -52,7 +52,7 @@ atividade_ongs/
 │       ├── main/resources/   # application.properties e application-prod.properties
 │       └── test/             # Testes de integração (MockMvc + PostgreSQL)
 └── frontend-react/
-    ├── Dockerfile, nginx.conf, .dockerignore, index.html, package.json, vite.config.js
+    ├── Dockerfile, nginx.conf.template, .dockerignore, index.html, package.json, vite.config.js
     ├── public/               # favicon e assets estáticos
     └── src/
         ├── components/       # Header, AnimalCard, PerfilOngModal, FormAnimal, DoacaoModal, ItensModal, AbaApadrinhamentos...
@@ -194,3 +194,9 @@ npm.cmd run build
 ## Produção
 
 Ative o perfil `prod` (`SPRING_PROFILES_ACTIVE=prod`), que exige `JWT_SECRET` (≥ 48 bytes), `CORS_ALLOWED_ORIGINS`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, desabilita o seed automático e aplica `spring.jpa.hibernate.ddl-auto=validate`.
+
+No deploy em nuvem via Docker (ex.: **Railway**), configure no serviço `frontend`:
+- `VITE_API_URL=/api`
+- `BACKEND_URL=http://${{backend.RAILWAY_PRIVATE_DOMAIN}}:8080` *(ou URL interna/pública do backend)*
+
+E no serviço `backend`, inclua o domínio público do frontend em `CORS_ALLOWED_ORIGINS` (ex.: `https://centralpets.up.railway.app`).
