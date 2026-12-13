@@ -40,14 +40,14 @@ public class AnimalController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADM')")
+    @PreAuthorize("hasAnyRole('ADM', 'PROTETOR')")
     public ResponseEntity<AnimalResponse> criar(@RequestBody AnimalRequest dados) {
         AnimalResponse criado = service.criar(dados);
         return ResponseEntity.created(URI.create("/api/animais/" + criado.id())).body(criado);
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADM')")
+    @PreAuthorize("hasAnyRole('ADM', 'PROTETOR')")
     public ResponseEntity<AnimalResponse> alterarStatus(@PathVariable Long id,
                                                         @RequestBody AnimalStatusRequest dados) {
         return ResponseEntity.ok(service.atualizarStatus(id, dados.status()));

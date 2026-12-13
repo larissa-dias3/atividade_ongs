@@ -1,5 +1,6 @@
 package br.com.ongs.atividadeongs.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,6 +20,21 @@ public record RegistroRequest(
         String senha,
 
         @Size(max = 30, message = "O telefone deve ter até 30 caracteres.")
-        String telefone
+        String telefone,
+
+        @Size(max = 20, message = "O perfil informado é inválido.")
+        String perfil,
+
+        @Size(max = 30, message = "O CPF/CNPJ deve ter até 30 caracteres.")
+        String documento,
+
+        @Valid
+        EnderecoDto endereco,
+
+        @Size(max = 30, message = "O tipo da chave PIX deve ter até 30 caracteres.")
+        String tipoChavePix,
+
+        @Size(max = 160, message = "A chave PIX deve ter até 160 caracteres.")
+        String chavePix
 ) {
 }

@@ -20,7 +20,7 @@ import java.util.Optional;
 
 /**
  * Garante o mínimo necessário para o MVP funcionar em um banco vazio:
- * uma ONG, um administrador e um padrinho de demonstração.
+ * um administrador, uma ONG padrão vinculada a ele e um padrinho de demonstração.
  */
 @Component
 @ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -57,31 +57,15 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        criarOngPadraoSeNecessario();
-        criarAdminPadraoSeNecessario();
+        Usuario admin = criarAdminPadraoSeNecessario();
+        criarOuVincularOngPadrao(admin);
         criarPadrinhoPadraoSeNecessario();
     }
 
-    private void criarOngPadraoSeNecessario() {
-        if (ongRepository.findFirstByOrderByIdAsc().isPresent()) {
-            return;
-        }
-
-        Ong ong = new Ong();
-        ong.setNome("Patas Felizes");
-        ong.setDescricao("ONG dedicada ao resgate, tratamento e adoção de animais abandonados.");
-        ong.setChavePix("contato@patasfelizes.org.br");
-        ong.setTipoChavePix(TipoChavePix.EMAIL);
-        ong.setTelefone("(11) 99999-0000");
-        ong.setEndereco("Rua dos Bichinhos, 120 - São Paulo/SP");
-        ongRepository.save(ong);
-
-        log.info("ONG padrão criada para o MVP.");
-    }
-
-    private void criarAdminPadraoSeNecessario() {
-        if (usuarioRepository.findByEmailIgnoreCase(adminEmail).isPresent()) {
-            return;
+    private Usuario criarAdminPadraoSeNecessario() {
+        Optional<Usuario> existente = usuarioRepository.findByEmailIgnoreCase(adminEmail);
+        if (existente.isPresent()) {
+            return existente.get();
         }
 
         Usuario admin = new Usuario();
@@ -90,9 +74,40 @@ public class DataInitializer implements CommandLineRunner {
         admin.setSenhaHash(passwordEncoder.encode(adminSenha));
         admin.setPerfil(PerfilUsuario.ADM);
         admin.setAtivo(Boolean.TRUE);
-        usuarioRepository.save(admin);
+        Usuario salvo = usuarioRepository.save(admin);
 
         log.info("Administrador padrão criado: {}", adminEmail);
+        return salvo;
+    }
+
+    private void criarOuVincularOngPadrao(Usuario admin) {
+        Optional<Ong> existente = ongRepository.findFirstByOrderByIdAsc();
+        if (existente.isPresent()) {
+            Ong ong = existente.get();
+            if (ong.getResponsavel() == null && admin != null
+                    && ongRepository.findByResponsavelId(admin.getId()).isEmpty()) {
+                ong.setResponsavel(admin);
+                ongRepository.save(ong);
+                log.info("ONG padrão vinculada ao administrador: {}", adminEmail);
+            }
+            return;
+        }
+
+        Ong ong = new Ong();
+        ong.setResponsavel(admin);
+        ong.setNome("Patas Felizes");
+        ong.setDescricao("ONG dedicada ao resgate, tratamento e adoção de animais abandonados.");
+        ong.setChavePix("contato@patasfelizes.org.br");
+        ong.setTipoChavePix(TipoChavePix.EMAIL);
+        ong.setTelefone("(11) 99999-0000");
+        ong.setEndereco("Rua dos Bichinhos, 120 - São Paulo/SP");
+        ong.setRua("Rua dos Bichinhos");
+        ong.setNumero("120");
+        ong.setCidade("São Paulo");
+        ong.setUf("SP");
+        ongRepository.save(ong);
+
+        log.info("ONG padrão criada para o MVP.");
     }
 
     private void criarPadrinhoPadraoSeNecessario() {

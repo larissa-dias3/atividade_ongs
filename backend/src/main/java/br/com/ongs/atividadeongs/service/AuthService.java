@@ -3,14 +3,18 @@ package br.com.ongs.atividadeongs.service;
 import br.com.ongs.atividadeongs.dto.AlterarSenhaRequest;
 import br.com.ongs.atividadeongs.dto.AtualizarUsuarioRequest;
 import br.com.ongs.atividadeongs.dto.AuthResponse;
+import br.com.ongs.atividadeongs.dto.EnderecoDto;
 import br.com.ongs.atividadeongs.dto.LoginRequest;
 import br.com.ongs.atividadeongs.dto.RegistroRequest;
 import br.com.ongs.atividadeongs.dto.UsuarioResponse;
 import br.com.ongs.atividadeongs.exception.CredenciaisInvalidasException;
 import br.com.ongs.atividadeongs.exception.MuitasTentativasException;
 import br.com.ongs.atividadeongs.exception.RegraNegocioException;
+import br.com.ongs.atividadeongs.models.Ong;
 import br.com.ongs.atividadeongs.models.PerfilUsuario;
+import br.com.ongs.atividadeongs.models.TipoChavePix;
 import br.com.ongs.atividadeongs.models.Usuario;
+import br.com.ongs.atividadeongs.repository.OngRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
 import br.com.ongs.atividadeongs.security.JwtService;
 import br.com.ongs.atividadeongs.security.LoginAttemptService;
@@ -31,17 +35,20 @@ public class AuthService {
     private static final int SENHA_MAX_BYTES = 72;
 
     private final UsuarioRepository usuarioRepository;
+    private final OngRepository ongRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final LoginAttemptService loginAttemptService;
 
     public AuthService(UsuarioRepository usuarioRepository,
+                       OngRepository ongRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
                        JwtService jwtService,
                        LoginAttemptService loginAttemptService) {
         this.usuarioRepository = usuarioRepository;
+        this.ongRepository = ongRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
@@ -53,6 +60,17 @@ public class AuthService {
         String nome = obrigatorio(dados.nome(), "nome");
         String email = normalizarEmail(dados.email());
         validarSenha(dados.senha());
+        PerfilUsuario perfil = resolverPerfilRegistro(dados.perfil());
+
+        TipoChavePix tipoChavePix = null;
+        String chavePix = null;
+        if (perfil == PerfilUsuario.PROTETOR) {
+            tipoChavePix = TipoChavePix.fromValor(dados.tipoChavePix());
+            if (tipoChavePix == null) {
+                throw new IllegalArgumentException("O campo 'tipoChavePix' é obrigatório para ONG/Protetor.");
+            }
+            chavePix = obrigatorio(dados.chavePix(), "chavePix");
+        }
 
         if (usuarioRepository.findByEmailIgnoreCase(email).isPresent()) {
             throw new RegraNegocioException("E-mail já cadastrado.");
@@ -62,12 +80,28 @@ public class AuthService {
         usuario.setNome(nome);
         usuario.setEmail(email);
         usuario.setTelefone(textoOuNull(dados.telefone()));
+        usuario.setDocumento(textoOuNull(dados.documento()));
+        aplicarEnderecoUsuario(usuario, dados.endereco());
         usuario.setSenhaHash(passwordEncoder.encode(dados.senha()));
-        usuario.setPerfil(PerfilUsuario.USUARIO);
+        usuario.setPerfil(perfil);
         usuario.setAtivo(Boolean.TRUE);
         usuario.setCriadoEm(Instant.now());
 
-        return respostaAutenticacao(usuarioRepository.save(usuario));
+        Usuario salvo = usuarioRepository.save(usuario);
+        Long ongId = null;
+
+        if (perfil == PerfilUsuario.PROTETOR) {
+            Ong ong = new Ong();
+            ong.setResponsavel(salvo);
+            ong.setNome(nome);
+            ong.setTelefone(salvo.getTelefone());
+            ong.setTipoChavePix(tipoChavePix);
+            ong.setChavePix(chavePix);
+            aplicarEnderecoOng(ong, dados.endereco());
+            ongId = ongRepository.save(ong).getId();
+        }
+
+        return respostaAutenticacao(salvo, ongId);
     }
 
     @Transactional
@@ -94,7 +128,7 @@ public class AuthService {
         usuario.setUltimoLoginEm(Instant.now());
         usuarioRepository.save(usuario);
 
-        return respostaAutenticacao(usuario);
+        return respostaAutenticacao(usuario, buscarOngId(usuario));
     }
 
     /**
@@ -109,7 +143,8 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public UsuarioResponse me(String email) {
-        return UsuarioResponse.from(buscarPorEmail(normalizarEmail(email)));
+        Usuario usuario = buscarPorEmail(normalizarEmail(email));
+        return UsuarioResponse.from(usuario, buscarOngId(usuario));
     }
 
     @Transactional
@@ -122,12 +157,23 @@ public class AuthService {
         if (dados.telefone() != null) {
             usuario.setTelefone(textoOuNull(dados.telefone()));
         }
+        if (dados.documento() != null) {
+            usuario.setDocumento(textoOuNull(dados.documento()));
+        }
+        if (dados.endereco() != null) {
+            aplicarEnderecoUsuario(usuario, dados.endereco());
+        }
 
-        return UsuarioResponse.from(usuarioRepository.save(usuario));
+        Usuario salvo = usuarioRepository.save(usuario);
+        return UsuarioResponse.from(salvo, buscarOngId(salvo));
     }
 
+    /**
+     * Altera a senha, invalida todos os tokens antigos incrementando tokenVersion
+     * e devolve um novo AuthResponse para manter a sessão atual autenticada.
+     */
     @Transactional
-    public void alterarSenha(String email, AlterarSenhaRequest dados) {
+    public AuthResponse alterarSenha(String email, AlterarSenhaRequest dados) {
         Usuario usuario = buscarPorEmail(normalizarEmail(email));
 
         if (usuario.getSenhaHash() == null
@@ -138,18 +184,63 @@ public class AuthService {
         validarSenha(dados.novaSenha());
 
         usuario.setSenhaHash(passwordEncoder.encode(dados.novaSenha()));
-        // Invalida sessões antigas após troca de senha.
         usuario.incrementarTokenVersion();
-        usuarioRepository.save(usuario);
+        Usuario salvo = usuarioRepository.save(usuario);
+
+        return respostaAutenticacao(salvo, buscarOngId(salvo));
     }
 
-    private AuthResponse respostaAutenticacao(Usuario usuario) {
+    private AuthResponse respostaAutenticacao(Usuario usuario, Long ongId) {
         return new AuthResponse(
                 jwtService.gerarToken(usuario),
                 "Bearer",
                 jwtService.expiracaoSegundos(),
-                UsuarioResponse.from(usuario)
+                UsuarioResponse.from(usuario, ongId)
         );
+    }
+
+    private Long buscarOngId(Usuario usuario) {
+        return ongRepository.findByResponsavelId(usuario.getId())
+                .map(Ong::getId)
+                .orElseGet(() -> usuario.getPerfil() == PerfilUsuario.ADM
+                        ? ongRepository.findFirstByOrderByIdAsc().map(Ong::getId).orElse(null)
+                        : null);
+    }
+
+    private PerfilUsuario resolverPerfilRegistro(String perfilBruto) {
+        String valor = textoOuNull(perfilBruto);
+        if (valor == null || valor.equalsIgnoreCase("DOADOR") || valor.equalsIgnoreCase("USUARIO")) {
+            return PerfilUsuario.USUARIO;
+        }
+        if (valor.equalsIgnoreCase("PROTETOR")) {
+            return PerfilUsuario.PROTETOR;
+        }
+        throw new IllegalArgumentException("Perfil inválido para cadastro. Use 'DOADOR' ou 'PROTETOR'.");
+    }
+
+    private void aplicarEnderecoUsuario(Usuario usuario, EnderecoDto endereco) {
+        if (endereco == null) {
+            return;
+        }
+        usuario.setCep(EnderecoDto.limpar(endereco.cep()));
+        usuario.setRua(EnderecoDto.limpar(endereco.rua()));
+        usuario.setNumero(EnderecoDto.limpar(endereco.numero()));
+        usuario.setComplemento(EnderecoDto.limpar(endereco.complemento()));
+        usuario.setCidade(EnderecoDto.limpar(endereco.cidade()));
+        usuario.setUf(EnderecoDto.limparUf(endereco.uf()));
+    }
+
+    private void aplicarEnderecoOng(Ong ong, EnderecoDto endereco) {
+        if (endereco == null) {
+            return;
+        }
+        ong.setCep(EnderecoDto.limpar(endereco.cep()));
+        ong.setRua(EnderecoDto.limpar(endereco.rua()));
+        ong.setNumero(EnderecoDto.limpar(endereco.numero()));
+        ong.setComplemento(EnderecoDto.limpar(endereco.complemento()));
+        ong.setCidade(EnderecoDto.limpar(endereco.cidade()));
+        ong.setUf(EnderecoDto.limparUf(endereco.uf()));
+        ong.setEndereco(endereco.formatarTexto());
     }
 
     private Usuario buscarPorEmail(String email) {

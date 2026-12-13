@@ -14,7 +14,8 @@ public record OngResponse(
         String chavePix,
         TipoChavePix tipoChavePix,
         String telefone,
-        String endereco
+        String endereco,
+        EnderecoDto enderecoDetalhes
 ) {
 
     public static OngResponse from(Ong ong) {
@@ -25,7 +26,8 @@ public record OngResponse(
                 ong.getChavePix(),
                 ong.getTipoChavePix(),
                 ong.getTelefone(),
-                ong.getEndereco()
+                ong.getEndereco(),
+                EnderecoDto.fromOng(ong)
         );
     }
 
@@ -34,6 +36,6 @@ public record OngResponse(
      * Permite que o formulário de cadastro seja carregado pelo front-end.
      */
     public static OngResponse vazio() {
-        return new OngResponse(null, "", "", "", null, "", "");
+        return new OngResponse(null, "", "", "", null, "", "", EnderecoDto.vazio());
     }
 }
