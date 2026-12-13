@@ -165,7 +165,7 @@ export default function AbaApadrinhamentos() {
         </div>
       ) : (
         <div className="empty-state">
-          <p>Você ainda não apadrinha nenhum animal. Ao doar, escolha “Ser padrinho ou madrinha”.</p>
+          <p>Você ainda não apadrinha nenhum animal. Clique em “Apadrinhar” no card de um animal para começar.</p>
         </div>
       )}
 

@@ -9,15 +9,16 @@ import { useToast } from './Toast.jsx';
 const VALORES_RAPIDOS = [20, 50, 100, 200];
 const PARCELAS = Array.from({ length: 12 }, (_, indice) => indice + 1);
 
-export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
+export default function DoacaoModal({ animal, ong, modalidade = 'AVULSA', onFechar, onConcluir }) {
   const toast = useToast();
   const navigate = useNavigate();
   const { usuario, atualizarUsuarioLocal } = useAuth();
+  const padrinho = modalidade === 'PADRINHO';
+
   const [valor, setValor] = useState(
-    animal.mensalidadeSugerida ? String(animal.mensalidadeSugerida) : ''
+    padrinho && animal.mensalidadeSugerida ? String(animal.mensalidadeSugerida) : ''
   );
-  const [modalidade, setModalidade] = useState('AVULSA');
-  const [formaEscolhida, setFormaEscolhida] = useState('PIX');
+  const [formaEscolhida, setFormaEscolhida] = useState(padrinho ? 'CARTAO' : 'PIX');
   const [parcelas, setParcelas] = useState(1);
   const [documento, setDocumento] = useState(usuario?.documento || '');
   const [enviando, setEnviando] = useState(false);
@@ -25,8 +26,6 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
   const [sincronizando, setSincronizando] = useState(false);
 
   const necessidades = animal.necessidades || [];
-  const padrinho = modalidade === 'PADRINHO';
-  // Pix só vale para doação avulsa: no apadrinhamento mensal o cartão é obrigatório.
   const forma = padrinho ? 'CARTAO' : formaEscolhida;
 
   const ongNome = animal.ongNome || ong?.nome || '';
@@ -49,13 +48,12 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
     const numero = Number(valor);
 
     if (!(numero > 0)) {
-      toast('Informe um valor de doação válido.', 'erro');
+      toast('Informe um valor válido.', 'erro');
       return;
     }
 
     setEnviando(true);
     try {
-      // Se o usuário informou CPF/CNPJ agora, persiste no perfil (necessário para o Asaas).
       const docLimpo = documento.trim();
       if (docLimpo && docLimpo !== (usuario?.documento || '')) {
         const atualizado = await api.atualizarMe({ documento: docLimpo });
@@ -78,7 +76,11 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
       }
 
       setCobrancaCriada(criada);
-      toast('Cobrança gerada! Finalize o pagamento na página segura do gateway.');
+      toast(
+        padrinho
+          ? 'Assinatura criada! Finalize o pagamento na página segura do Asaas.'
+          : 'Cobrança gerada! Finalize o pagamento na página segura do Asaas.'
+      );
       if (onConcluir) await onConcluir();
     } catch (erro) {
       toast(erro.message || 'Não foi possível iniciar o pagamento.', 'erro');
@@ -93,7 +95,11 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
       const atualizada = await api.sincronizarDoacao(cobrancaCriada.id);
       setCobrancaCriada(atualizada);
       if (atualizada.status === 'DOADO') {
-        toast('Pagamento confirmado! Obrigado pela contribuição.');
+        toast(
+          padrinho
+            ? `Apadrinhamento de ${animal.nome} confirmado! Obrigado.`
+            : 'Pagamento confirmado! Obrigado pela contribuição.'
+        );
         if (onConcluir) await onConcluir();
         onFechar();
       } else if (atualizada.status === 'CANCELADA') {
@@ -109,8 +115,10 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
     }
   }
 
+  const titulo = padrinho ? `Apadrinhar ${animal.nome}` : `Doar para ${animal.nome}`;
+
   return (
-    <Modal titulo={`Doar para ${animal.nome}`} onFechar={onFechar} largo>
+    <Modal titulo={titulo} onFechar={onFechar} largo>
       <div className="donation-detail">
         <div>
           <p className="muted">{[animal.especie, animal.genero, animal.idade].filter(Boolean).join(' · ')}</p>
@@ -139,9 +147,9 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
 
         {cobrancaCriada ? (
           <div className="donation-form">
-            <h3>Cobrança #{cobrancaCriada.id} gerada</h3>
+            <h3>{padrinho ? 'Assinatura gerada' : `Cobrança #${cobrancaCriada.id} gerada`}</h3>
             <p className="muted">
-              Valor: <strong>{fmtMoeda(cobrancaCriada.valor)}</strong> · Status:{' '}
+              Valor: <strong>{fmtMoeda(cobrancaCriada.valor)}{padrinho ? '/mês' : ''}</strong> · Status:{' '}
               <strong>{cobrancaCriada.status}</strong>
             </p>
             {cobrancaCriada.invoiceUrl && (
@@ -175,8 +183,9 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
 
             {!usuario?.documento && (
               <label className="field">
-                <span>CPF ou CNPJ (obrigatório no gateway Asaas)</span>
+                <span>CPF ou CNPJ (obrigatório no Asaas)</span>
                 <input
+                  required
                   maxLength={30}
                   value={documento}
                   onChange={(e) => setDocumento(e.target.value)}
@@ -199,7 +208,7 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
             </div>
 
             <label className="field">
-              <span>Valor (R$)</span>
+              <span>{padrinho ? 'Valor mensal (R$)' : 'Valor (R$)'}</span>
               <input
                 type="number"
                 min="1"
@@ -212,48 +221,34 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
             </label>
 
             <fieldset className="opcoes">
-              <legend>Modalidade</legend>
-              <label className="opcao">
-                <input
-                  type="radio"
-                  name="modalidade"
-                  checked={modalidade === 'AVULSA'}
-                  onChange={() => setModalidade('AVULSA')}
-                />
-                Doação avulsa
-              </label>
-              <label className="opcao">
-                <input
-                  type="radio"
-                  name="modalidade"
-                  checked={modalidade === 'PADRINHO'}
-                  onChange={() => setModalidade('PADRINHO')}
-                />
-                Ser padrinho ou madrinha (assinatura mensal no cartão)
-              </label>
-            </fieldset>
-
-            <fieldset className="opcoes">
               <legend>Forma de pagamento</legend>
-              <label className="opcao">
-                <input
-                  type="radio"
-                  name="forma"
-                  checked={forma === 'PIX'}
-                  disabled={padrinho}
-                  onChange={() => setFormaEscolhida('PIX')}
-                />
-                Pix (apenas para doações avulsas)
-              </label>
-              <label className="opcao">
-                <input
-                  type="radio"
-                  name="forma"
-                  checked={forma === 'CARTAO'}
-                  onChange={() => setFormaEscolhida('CARTAO')}
-                />
-                Cartão de crédito (doações avulsas ou assinatura mensal)
-              </label>
+              {padrinho ? (
+                <label className="opcao">
+                  <input type="radio" name="forma" checked readOnly />
+                  Cartão de crédito (assinatura mensal recorrente — cancele quando quiser)
+                </label>
+              ) : (
+                <>
+                  <label className="opcao">
+                    <input
+                      type="radio"
+                      name="forma"
+                      checked={forma === 'PIX'}
+                      onChange={() => setFormaEscolhida('PIX')}
+                    />
+                    Pix
+                  </label>
+                  <label className="opcao">
+                    <input
+                      type="radio"
+                      name="forma"
+                      checked={forma === 'CARTAO'}
+                      onChange={() => setFormaEscolhida('CARTAO')}
+                    />
+                    Cartão de crédito
+                  </label>
+                </>
+              )}
             </fieldset>
 
             {forma === 'CARTAO' && !padrinho && (
@@ -271,11 +266,13 @@ export default function DoacaoModal({ animal, ong, onFechar, onConcluir }) {
             )}
 
             <button className="btn btn-primary btn-block" type="submit" disabled={enviando}>
-              {enviando ? 'Gerando pagamento...' : 'Ir para pagamento'}
+              {enviando
+                ? 'Gerando pagamento...'
+                : padrinho ? 'Ir para pagamento da assinatura' : 'Ir para pagamento'}
             </button>
             <p className="hint small">
-              Checkout hospedado: nenhum dado de cartão é digitado ou salvo neste site. A meta do animal só é
-              atualizada após a confirmação do pagamento.
+              Checkout hospedado (Asaas): nenhum dado de cartão é digitado ou salvo neste site. A meta do animal
+              só é atualizada após a confirmação do pagamento.
             </p>
           </form>
         )}

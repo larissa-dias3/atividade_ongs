@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as api from '../lib/api.js';
+import { mesmoId } from '../lib/ids.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import AbaApadrinhamentos from '../components/AbaApadrinhamentos.jsx';
@@ -237,19 +238,43 @@ export default function Usuario() {
 
           {visiveis.length > 0 ? (
             <div className="grid">
-              {visiveis.map((animal) => (
-                <AnimalCard key={animal.id} animal={animal}>
-                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDetalhes(animal)}>
-                    Ver detalhes
-                  </button>
-                                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setEscolhendoItens(animal)}>
-                    Ver itens
-                  </button>
-                  <button className="btn btn-primary btn-sm" type="button" onClick={() => setDoando(animal)}>
-                    Doar para {animal.nome}
-                  </button>
-                </AnimalCard>
-              ))}
+              {visiveis.map((animal) => {
+                const jaApadrinha = (animal.padrinhoIds || []).some((id) => mesmoId(id, usuario?.id));
+                return (
+                  <AnimalCard key={animal.id} animal={animal}>
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDetalhes(animal)}>
+                      Ver detalhes
+                    </button>
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setEscolhendoItens(animal)}>
+                      Ver itens
+                    </button>
+                    {jaApadrinha ? (
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        onClick={() => setAba('apadrinhamentos')}
+                      >
+                        Apadrinhado ✓
+                      </button>
+                    ) : (
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        onClick={() => setDoando({ animal, modalidade: 'PADRINHO' })}
+                      >
+                        Apadrinhar
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-primary btn-sm"
+                      type="button"
+                      onClick={() => setDoando({ animal, modalidade: 'AVULSA' })}
+                    >
+                      Doar para {animal.nome}
+                    </button>
+                  </AnimalCard>
+                );
+              })}
             </div>
           ) : (
             <div className="empty-state">
@@ -382,7 +407,7 @@ export default function Usuario() {
           ong={ong}
           onFechar={() => setDetalhes(null)}
           onDoar={() => {
-            setDoando(detalhes);
+            setDoando({ animal: detalhes, modalidade: 'AVULSA' });
             setDetalhes(null);
           }}
         />
@@ -397,8 +422,9 @@ export default function Usuario() {
       )}
       {doando && (
         <DoacaoModal
-          animal={doando}
+          animal={doando.animal}
           ong={ong}
+          modalidade={doando.modalidade}
           onFechar={() => setDoando(null)}
           onConcluir={carregar}
         />
