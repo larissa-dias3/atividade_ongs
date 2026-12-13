@@ -250,7 +250,10 @@ public class DoacaoService {
             vincularPadrinhoNoAnimal(doacao.getAnimal(), doacao.getDoador());
         }
 
-        return toResponse(doacaoRepository.save(doacao));
+        Doacao salva = doacaoRepository.saveAndFlush(doacao);
+        verificarEInativarSeMetaAtingida(salva.getAnimal());
+
+        return toResponse(salva);
     }
 
     @Transactional
@@ -349,13 +352,14 @@ public class DoacaoService {
         renovacao.setGatewayProvider("ASAAS");
         renovacao.setGatewayPaymentId(payment.id());
         renovacao.setInvoiceUrl(payment.invoiceUrl());
-        doacaoRepository.save(renovacao);
+        doacaoRepository.saveAndFlush(renovacao);
 
         if (assinatura.getStatus() == StatusAssinatura.PENDENTE) {
             assinatura.setStatus(StatusAssinatura.ATIVA);
             assinaturaRepository.save(assinatura);
         }
         vincularPadrinhoNoAnimal(assinatura.getAnimal(), assinatura.getUsuario());
+        verificarEInativarSeMetaAtingida(assinatura.getAnimal());
     }
 
     private void tratarPagamentoCancelado(AsaasWebhookPayload.PaymentData payment) {
@@ -409,6 +413,21 @@ public class DoacaoService {
             return Long.parseLong(ref.substring(prefixo.length()).trim());
         } catch (NumberFormatException e) {
             return null;
+        }
+    }
+
+    private void verificarEInativarSeMetaAtingida(Animal animal) {
+        if (animal == null || animal.getStatus() != StatusAnimal.ATIVO) {
+            return;
+        }
+        BigDecimal meta = animal.getMeta();
+        if (meta == null || meta.signum() <= 0) {
+            return;
+        }
+        BigDecimal arrecadado = doacaoRepository.somarValorPorAnimal(animal.getId(), StatusDoacao.DOADO);
+        if (arrecadado != null && arrecadado.compareTo(meta) >= 0) {
+            animal.setStatus(StatusAnimal.INATIVO);
+            animalRepository.save(animal);
         }
     }
 
