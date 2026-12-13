@@ -289,7 +289,7 @@ export default function Usuario() {
                     </button>
                     {jaApadrinha ? (
                       <button
-                        className="btn btn-ghost btn-sm"
+                        className="btn btn-soft btn-sm"
                         type="button"
                         onClick={() => setAba('apadrinhamentos')}
                       >
@@ -297,7 +297,7 @@ export default function Usuario() {
                       </button>
                     ) : (
                       <button
-                        className="btn btn-ghost btn-sm"
+                        className="btn btn-soft btn-sm"
                         type="button"
                         onClick={() => setDoando({ animal, modalidade: 'PADRINHO' })}
                       >

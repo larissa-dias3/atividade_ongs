@@ -6,7 +6,8 @@ import IconePata from './IconePata.jsx';
 
 const SECOES = [
   { id: 'como-funciona', rotulo: 'Como funciona' },
-  { id: 'aguardando', rotulo: 'Aguardando sua ajuda' }
+  { id: 'aguardando', rotulo: 'Aguardando ajuda' },
+  { id: 'ongs-parceiras', rotulo: 'ONGs' }
 ];
 
 export default function Header() {
