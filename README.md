@@ -34,8 +34,10 @@ Monorepo com duas aplicações desacopladas comunicando via **API REST JSON** pr
 
 ```text
 atividade_ongs/
+├── docker-compose.yml        # Orquestra PostgreSQL, Back-end e Front-end (Nginx)
+├── .env.example              # Modelo de variáveis para o Docker Compose
 ├── backend/
-│   ├── pom.xml, mvnw, mvnw.cmd
+│   ├── Dockerfile, .dockerignore, pom.xml, mvnw, mvnw.cmd
 │   └── src/
 │       ├── main/java/br/com/ongs/atividadeongs/
 │       │   ├── config/       # CORS, seed inicial, saneamento de espécies e constraints PostgreSQL
@@ -50,7 +52,7 @@ atividade_ongs/
 │       ├── main/resources/   # application.properties e application-prod.properties
 │       └── test/             # Testes de integração (MockMvc + PostgreSQL)
 └── frontend-react/
-    ├── index.html, package.json, vite.config.js
+    ├── Dockerfile, nginx.conf, .dockerignore, index.html, package.json, vite.config.js
     ├── public/               # favicon e assets estáticos
     └── src/
         ├── components/       # Header, AnimalCard, PerfilOngModal, FormAnimal, DoacaoModal, ItensModal, AbaApadrinhamentos...
@@ -102,7 +104,27 @@ atividade_ongs/
 
 ---
 
-## Como Rodar Localmente
+## Como Rodar com Docker (Recomendado para o Grupo)
+
+Não é necessário instalar Java, Node.js nem PostgreSQL — apenas o **Docker Desktop**:
+
+```powershell
+# 1. Crie seu arquivo local de variáveis (ignorado pelo Git)
+copy .env.example .env
+
+# 2. Suba PostgreSQL + Back-end + Front-end (Nginx com proxy /api)
+docker compose up --build
+```
+
+- **Aplicação completa:** http://localhost:3000
+- **API direta (opcional):** http://localhost:8080/api/status
+- **PostgreSQL do container:** porta `55432` no host (evita conflito com PostgreSQL local)
+- **Parar os containers:** `docker compose down` *(use `docker compose down -v` para zerar o banco)*
+- Para ativar **Asaas Sandbox** no Docker, basta alterar `PAYMENT_PROVIDER=asaas` e preencher `ASAAS_API_KEY` no seu arquivo `.env` local.
+
+---
+
+## Como Rodar Localmente (Sem Docker)
 
 ### Pré-requisitos
 - **JDK 21+**
