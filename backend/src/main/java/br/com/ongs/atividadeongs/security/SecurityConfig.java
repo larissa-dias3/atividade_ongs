@@ -58,8 +58,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        // Autenticação pública
+                        // Autenticação e webhooks públicos
                         .requestMatchers(HttpMethod.POST, "/api/auth/registrar", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/webhooks/asaas").permitAll()
                         .requestMatchers("/api/auth/**").authenticated()
 
                         // Leitura pública (rotas autenticadas específicas vêm antes de /api/animais/*)

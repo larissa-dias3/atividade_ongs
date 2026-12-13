@@ -44,6 +44,9 @@ public class Usuario {
     @Column(length = 30)
     private String documento;
 
+    @Column(name = "asaas_customer_id", length = 64)
+    private String asaasCustomerId;
+
     @Column(length = 12)
     private String cep;
 
@@ -152,6 +155,14 @@ public class Usuario {
 
     public void setDocumento(String documento) {
         this.documento = documento;
+    }
+
+    public String getAsaasCustomerId() {
+        return asaasCustomerId;
+    }
+
+    public void setAsaasCustomerId(String asaasCustomerId) {
+        this.asaasCustomerId = asaasCustomerId;
     }
 
     public String getCep() {

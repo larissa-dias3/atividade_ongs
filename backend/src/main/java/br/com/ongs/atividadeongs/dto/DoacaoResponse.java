@@ -1,5 +1,7 @@
 package br.com.ongs.atividadeongs.dto;
 
+import br.com.ongs.atividadeongs.models.FormaPagamento;
+import br.com.ongs.atividadeongs.models.ModalidadeDoacao;
 import br.com.ongs.atividadeongs.models.PerfilUsuario;
 import br.com.ongs.atividadeongs.models.StatusDoacao;
 
@@ -12,9 +14,16 @@ public record DoacaoResponse(
         Long doadorId,
         PerfilUsuario perfil,
         Long padrinhoId,
+        Long assinaturaId,
         String doadorNome,
         BigDecimal valor,
         Instant data,
-        StatusDoacao status
+        Instant pagoEm,
+        StatusDoacao status,
+        ModalidadeDoacao modalidade,
+        FormaPagamento formaPagamento,
+        Integer parcelas,
+        String gatewayProvider,
+        String invoiceUrl
 ) {
 }
