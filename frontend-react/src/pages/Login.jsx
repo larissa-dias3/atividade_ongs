@@ -48,7 +48,7 @@ export default function Login() {
       {!semFoto && (
         <img
           className="auth-foto"
-          src="/img/login.jpg"
+          src="/img/sobre.jpg"
           alt="Cachorro e gato brincando na grama"
           onError={() => setSemFoto(true)}
         />
