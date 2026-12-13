@@ -1,19 +1,20 @@
 :root {
   --bg: #e3e4dd;
   --surface: #ffffff;
-  --ink: #1d2a23;
-  --muted: #6a7a71;
-  --primary: #2f7d5a;
-  --primary-dark: #24634a;
-  --primary-soft: #e6f2ec;
+  --ink: #16231c;
+  --muted: #4d5e54;
+  --primary: #277351;
+  --primary-dark: #1d573e;
+  --primary-soft: #e3f1ea;
   --olive: #d5d9c3;
   --urgent: #d92d20;
   --accent: #e8a33d;
   --danger: #c25050;
   --danger-dark: #a83f3f;
-  --line: #e3eae6;
+  --line: #cbd6cf;
   --radius: 16px;
-  --shadow: 0 1px 2px rgba(20, 40, 30, 0.05), 0 8px 24px rgba(20, 40, 30, 0.06);
+  --shadow: 0 2px 4px rgba(18, 42, 31, 0.06), 0 10px 26px rgba(18, 42, 31, 0.09);
+  --shadow-hover: 0 4px 10px rgba(18, 42, 31, 0.09), 0 16px 34px rgba(18, 42, 31, 0.14);
   --max: 1080px;
 }
 
@@ -1926,4 +1927,318 @@ body.modal-aberto {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+}
+
+/* ===== Contraste moderno, acessibilidade, Hero e Como Funciona ===== */
+:is(button, a, input, select, textarea):focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn-soft {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 1px solid #b6d6c6;
+}
+
+.btn-soft:hover {
+  background: #d3eadd;
+  border-color: var(--primary);
+}
+
+/* Cabeçalhos de seção na Home */
+.sec-head {
+  margin-bottom: 1.25rem;
+}
+
+.sec-head h2 {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  color: var(--ink);
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.015em;
+}
+
+.sec-head p {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 0.98rem;
+}
+
+/* Hero da Home com contraste reforçado */
+.hero {
+  background: linear-gradient(135deg, #194b36 0%, #24664a 55%, #2f7d5a 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(20, 56, 40, 0.24);
+  padding: clamp(2rem, 4.5vw, 3.1rem) clamp(1.5rem, 4vw, 2.6rem);
+  margin-bottom: 2.5rem;
+}
+
+.hero::before {
+  flex: 0 0 8px;
+  background: linear-gradient(180deg, #f3c46b 0%, var(--accent) 100%);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.14) 0%, transparent 52%);
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-kicker {
+  display: inline-block;
+  margin-bottom: 0.85rem;
+  padding: 0.28rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f6f8f4;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  color: #ffffff;
+  max-width: 16ch;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px rgba(10, 30, 20, 0.2);
+}
+
+.hero p {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 1.03rem;
+  line-height: 1.55;
+  margin-bottom: 1.5rem;
+}
+
+.btn-light {
+  background: #ffffff;
+  color: var(--primary-dark);
+  border-color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(14, 42, 30, 0.18);
+}
+
+.btn-light:hover {
+  background: #f2f7f4;
+  transform: translateY(-1px);
+}
+
+.btn-outline-light {
+  border-width: 1.5px;
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+}
+
+.btn-outline-light:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: #ffffff;
+}
+
+/* Nova exibição de Como funciona */
+.como {
+  margin-bottom: 2.75rem;
+}
+
+.como-grid {
+  gap: 1.25rem;
+  margin-bottom: 0;
+}
+
+.como-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--primary);
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.como-card-ong {
+  border-top-color: var(--primary-dark);
+}
+
+.como-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.como-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.como-icone {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.como-icone svg {
+  width: 24px;
+  height: 24px;
+}
+
+.como-tag {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--primary);
+  margin-bottom: 0.15rem;
+}
+
+.como-card h3 {
+  margin: 0;
+  font-size: 1.22rem;
+  color: var(--ink);
+}
+
+.como-passos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+  flex: 1;
+}
+
+.como-passos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.passo-num {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary-dark);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-top: 0.1rem;
+}
+
+.como-passos strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.96rem;
+  margin-bottom: 0.12rem;
+}
+
+.como-passos p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: left;
+  hyphens: none;
+}
+
+.como-card-foot {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Contraste e presença nos cards de animais e ONGs */
+.animal-card,
+.ong-card {
+  border: 1px solid #c7d2cb;
+  box-shadow: var(--shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.animal-card:hover,
+.ong-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+  border-color: rgba(29, 87, 62, 0.42);
+}
+
+.animal-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 35, 25, 0.22) 0%, transparent 38%);
+  pointer-events: none;
+}
+
+.animal-photo .badge {
+  z-index: 2;
+}
+
+.animal-body {
+  gap: 0.65rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.animal-head h3 {
+  font-size: 1.2rem;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.animal-desc {
+  color: #3a4a41;
+  line-height: 1.48;
+}
+
+.progress {
+  background: #dbe4de;
+}
+
+.progress-info strong {
+  color: var(--ink);
+}
+
+/* Chips de filtro com contraste elevado */
+.chip {
+  border: 1.5px solid #c2cec7;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--primary-dark);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.chip.ativo,
+.chip.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(25, 75, 54, 0.24);
+}
+
+.ongs-home {
+  margin-bottom: 2.5rem;
+  scroll-margin-top: 5rem;
 }
