@@ -8,7 +8,7 @@ import Modal from '../components/Modal.jsx';
 import TabelaDoacoes from '../components/TabelaDoacoes.jsx';
 import CamposEndereco from '../components/CamposEndereco.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { fmtMoeda } from '../utils.js';
+import { fmtData, fmtMoeda } from '../utils.js';
 import { especiesAnunciadas, filtrarEOrdenar } from '../filtros.js';
 
 const ROTULOS_ABA = {
@@ -25,7 +25,7 @@ function dataLocal(valor) {
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(bruto) ? `${bruto}T12:00:00` : bruto);
 }
 
-function AbaAnimais({ animais, onVerDoacoes, onEditar, onInativar, onReativar }) {
+function AbaAnimais({ animais, onVerDoacoes, onAtualizacoes, onEditar, onInativar, onReativar }) {
   const [busca, setBusca] = useState('');
   const [ordem, setOrdem] = useState('padrao');
   const [status, setStatus] = useState('todos');
@@ -113,6 +113,9 @@ function AbaAnimais({ animais, onVerDoacoes, onEditar, onInativar, onReativar })
             <AnimalCard key={animal.id} animal={animal}>
               <button className="btn btn-sm btn-ghost" type="button" onClick={() => onVerDoacoes(animal)}>
                 Ver doações
+              </button>
+              <button className="btn btn-sm btn-ghost" type="button" onClick={() => onAtualizacoes(animal)}>
+                Atualizações
               </button>
               <button className="btn btn-sm btn-ghost" type="button" onClick={() => onEditar(animal)}>
                 Editar
@@ -300,19 +303,84 @@ function PerfilOng({ ong, onSalvar }) {
   );
 }
 
+function AtualizacoesModal({ animal, onAdicionar, onRemover, onFechar }) {
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const lista = Array.isArray(animal.atualizacoes) ? animal.atualizacoes : [];
+
+  async function enviar(evento) {
+    evento.preventDefault();
+    if (!texto.trim()) return;
+    setEnviando(true);
+    try {
+      await onAdicionar(animal.id, texto.trim());
+      setTexto('');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Modal titulo={`Atualizações — ${animal.nome}`} onFechar={onFechar} largo>
+      <form className="form-grid" onSubmit={enviar} style={{ marginBottom: '1.25rem' }}>
+        <label className="field full">
+          <span>Nova atualização do tratamento</span>
+          <textarea
+            required
+            maxLength={2000}
+            placeholder="Ex.: Fez exame de sangue hoje e respondeu bem ao tratamento."
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+          />
+        </label>
+        <div className="form-actions full">
+          <button className="btn btn-primary btn-sm" type="submit" disabled={enviando}>
+            {enviando ? 'Publicando...' : 'Publicar atualização'}
+          </button>
+        </div>
+      </form>
+
+      {lista.length > 0 ? (
+        <ul className="itens-lista">
+          {lista.map((item) => (
+            <li key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
+              <div>
+                <p className="muted small" style={{ margin: 0 }}>{fmtData(item.data)}</p>
+                <p style={{ margin: '0.2rem 0 0' }}>{item.texto}</p>
+              </div>
+              <button
+                className="btn btn-ghost btn-sm"
+                type="button"
+                onClick={() => onRemover(animal.id, item.id)}
+              >
+                Remover
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="empty-state">
+          <p>Nenhuma atualização publicada ainda.</p>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 export default function Adm() {
   const toast = useToast();
   const [aba, setAba] = useState('animais');
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [verDoacoes, setVerDoacoes] = useState(null);
+  const [verAtualizacoesId, setVerAtualizacoesId] = useState(null);
   const [editando, setEditando] = useState(null);
   const [confirmando, setConfirmando] = useState(null);
 
   const carregar = useCallback(async () => {
     const [ong, animais, doacoes] = await Promise.all([
       api.getMinhaOng(),
-      api.listarAnimais(),
+      api.listarMeusAnimais(),
       api.listarDoacoes()
     ]);
     setDados({ ong, animais, doacoes });
@@ -336,14 +404,12 @@ export default function Adm() {
   const { ong, animais, doacoes } = dados;
 
   async function criar(novo) {
+    const { fotoArquivo, removerFoto: _removerFoto, ...payload } = novo;
     try {
-      await api.criarAnimal({
-        ...novo,
-        mensalidadeSugerida: 50,
-        // TODO (grupo): o back-end pode preencher estes dois campos sozinho.
-        ongNome: ong.nome,
-        publicadoEm: new Date().toISOString().slice(0, 10)
-      });
+      const criado = await api.criarAnimal(payload);
+      if (fotoArquivo) {
+        await api.uploadFotoAnimal(criado.id, fotoArquivo);
+      }
       toast('Animal cadastrado com sucesso.');
       await carregar();
       setAba('animais');
@@ -353,10 +419,36 @@ export default function Adm() {
   }
 
   async function salvarEdicao(animal, novo) {
+    const { fotoArquivo, removerFoto, ...payload } = novo;
     try {
-      await api.atualizarAnimal(animal.id, novo);
-      toast(`${novo.nome} foi atualizado.`);
+      await api.atualizarAnimal(animal.id, payload);
+      if (fotoArquivo) {
+        await api.uploadFotoAnimal(animal.id, fotoArquivo);
+      } else if (removerFoto) {
+        await api.removerFotoAnimal(animal.id);
+      }
+      toast(`${payload.nome} foi atualizado.`);
       setEditando(null);
+      await carregar();
+    } catch (e) {
+      toast(e.message, 'erro');
+    }
+  }
+
+  async function publicarAtualizacao(animalId, texto) {
+    try {
+      await api.adicionarAtualizacao(animalId, texto);
+      toast('Atualização publicada.');
+      await carregar();
+    } catch (e) {
+      toast(e.message, 'erro');
+    }
+  }
+
+  async function excluirAtualizacao(animalId, atualizacaoId) {
+    try {
+      await api.removerAtualizacao(animalId, atualizacaoId);
+      toast('Atualização removida.');
       await carregar();
     } catch (e) {
       toast(e.message, 'erro');
@@ -393,6 +485,9 @@ export default function Adm() {
   const doacoesDoAnimal = verDoacoes
     ? doacoes.filter((doacao) => String(doacao.animalId) === String(verDoacoes.id))
     : [];
+  const animalAtualizacoes = verAtualizacoesId == null
+    ? null
+    : animais.find((item) => String(item.id) === String(verAtualizacoesId)) || null;
 
   return (
     <>
@@ -421,6 +516,7 @@ export default function Adm() {
           <AbaAnimais
             animais={animais}
             onVerDoacoes={setVerDoacoes}
+            onAtualizacoes={(animal) => setVerAtualizacoesId(animal.id)}
             onEditar={setEditando}
             onInativar={(animal) => setConfirmando({ tipo: 'inativar', animal })}
             onReativar={(animal) => setConfirmando({ tipo: 'reativar', animal })}
@@ -448,6 +544,15 @@ export default function Adm() {
             </div>
           )}
         </Modal>
+      )}
+
+      {animalAtualizacoes && (
+        <AtualizacoesModal
+          animal={animalAtualizacoes}
+          onAdicionar={publicarAtualizacao}
+          onRemover={excluirAtualizacao}
+          onFechar={() => setVerAtualizacoesId(null)}
+        />
       )}
 
       {editando && (

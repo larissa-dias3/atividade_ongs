@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import * as api from '../lib/api.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { rotaDoPerfil } from '../lib/state.js';
-import { ESPECIES, ESPECIES_PLURAL } from '../constantes.js';
+import { ESPECIES_PLURAL } from '../constantes.js';
+import { especiesAnunciadas } from '../filtros.js';
 import AnimalCard from '../components/AnimalCard.jsx';
 
 function rolarPara(id) {
@@ -30,7 +31,7 @@ export default function Home() {
   }, []);
 
   const destinoAcao = estaAutenticado ? rotaDoPerfil(perfil) : '/login';
-  const especiesAtivas = ESPECIES.filter((e) => animais.some((a) => a.especie === e));
+  const especiesAtivas = especiesAnunciadas(animais);
   const visiveis = filtro === 'Todos' ? animais : animais.filter((a) => a.especie === filtro);
 
   return (
@@ -79,7 +80,7 @@ export default function Home() {
                 className={`chip ${filtro === e ? 'ativo' : ''}`}
                 onClick={() => setFiltro(e)}
               >
-                {e === 'Todos' ? 'Todos' : ESPECIES_PLURAL[e]}
+                {e === 'Todos' ? 'Todos' : (ESPECIES_PLURAL[e] || e)}
               </button>
             ))}
           </div>

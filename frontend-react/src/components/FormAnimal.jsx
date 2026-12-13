@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { lerFoto, srcFoto } from '../utils.js';
+import { useEffect, useState } from 'react';
+import { prepararArquivoFoto, srcFoto } from '../utils.js';
 import { ESPECIES, GENEROS } from '../constantes.js';
 import { useToast } from './Toast.jsx';
 
@@ -8,12 +8,13 @@ function especieInicial(valor) {
   if (ESPECIES.includes(valor)) return { escolha: valor, outra: '' };
   return { escolha: 'Outro', outra: valor };
 }
+
 function itensIniciais(inicial) {
   const lista = (inicial?.itens || [])
     .map((item) => (typeof item === 'string'
-      ? { nome: item, status: 'DISPONIVEL' }
-      : { nome: item.nome || '', status: item.status || 'DISPONIVEL' }));
-  return lista.length ? lista : [{ nome: '', status: 'DISPONIVEL' }];
+      ? { id: null, nome: item, status: 'DISPONIVEL' }
+      : { id: item.id ?? null, nome: item.nome || '', status: item.status || 'DISPONIVEL' }));
+  return lista.length ? lista : [{ id: null, nome: '', status: 'DISPONIVEL' }];
 }
 
 const UNIDADES = { dias: ['dia', 'dias'], meses: ['mês', 'meses'], anos: ['ano', 'anos'] };
@@ -38,13 +39,22 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
     idadeNumero: idadeIni.numero,
     idadeUnidade: idadeIni.unidade,
     meta: inicial?.meta ?? '',
+    mensalidadeSugerida: inicial?.mensalidadeSugerida ?? '',
     descricao: inicial?.descricao || '',
     necessidades: (inicial?.necessidades || []).join(', '),
     urgente: Boolean(inicial?.urgente)
   });
   const [itens, setItens] = useState(() => itensIniciais(inicial));
-  const [foto, setFoto] = useState(inicial?.foto || '');
+  const [fotoArquivo, setFotoArquivo] = useState(null);
+  const [fotoPrevia, setFotoPrevia] = useState(inicial?.fotoUrl || inicial?.foto || '');
+  const [removerFoto, setRemoverFoto] = useState(false);
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => () => {
+    if (fotoPrevia && fotoPrevia.startsWith('blob:')) {
+      URL.revokeObjectURL(fotoPrevia);
+    }
+  }, [fotoPrevia]);
 
   const mudar = (campo) => (evento) =>
     setForm((atual) => ({ ...atual, [campo]: evento.target.value }));
@@ -54,7 +64,7 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
   }
 
   function adicionarItem() {
-    setItens((atual) => [...atual, { nome: '', status: 'DISPONIVEL' }]);
+    setItens((atual) => [...atual, { id: null, nome: '', status: 'DISPONIVEL' }]);
   }
 
   function removerItem(indice) {
@@ -65,11 +75,26 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
     const arquivo = evento.target.files?.[0];
     if (!arquivo) return;
     try {
-      setFoto(await lerFoto(arquivo));
+      const pronto = await prepararArquivoFoto(arquivo);
+      if (fotoPrevia && fotoPrevia.startsWith('blob:')) {
+        URL.revokeObjectURL(fotoPrevia);
+      }
+      setFotoArquivo(pronto);
+      setFotoPrevia(URL.createObjectURL(pronto));
+      setRemoverFoto(false);
     } catch (erro) {
       toast(erro.message, 'erro');
       evento.target.value = '';
     }
+  }
+
+  function limparFoto() {
+    if (fotoPrevia && fotoPrevia.startsWith('blob:')) {
+      URL.revokeObjectURL(fotoPrevia);
+    }
+    setFotoArquivo(null);
+    setFotoPrevia('');
+    setRemoverFoto(Boolean(inicial?.fotoUrl || inicial?.foto));
   }
 
   async function enviar(evento) {
@@ -80,25 +105,28 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
       const especie = form.especie === 'Outro'
         ? digitada.charAt(0).toUpperCase() + digitada.slice(1)
         : form.especie;
+      const mensalidade = form.mensalidadeSugerida === '' ? null : Number(form.mensalidadeSugerida);
+
       await onSalvar({
         nome: form.nome.trim(),
         especie,
         genero: form.genero,
         idade: form.idadeNumero
-          ? form.idadeNumero + ' ' + UNIDADES[form.idadeUnidade][Number(form.idadeNumero) === 1 ? 0 : 1]
-          : 'Não informada',
+          ? `${form.idadeNumero} ${UNIDADES[form.idadeUnidade][Number(form.idadeNumero) === 1 ? 0 : 1]}`
+          : null,
         descricao: form.descricao.trim(),
         meta: Number(form.meta),
+        mensalidadeSugerida: mensalidade,
         necessidades: form.necessidades
           .split(',')
           .map((item) => item.trim())
           .filter(Boolean),
-        // TODO (back-end): salvar os itens do animal. O front envia { nome, status } para cada item.
         itens: itens
-          .map((item) => ({ nome: item.nome.trim(), status: item.status }))
+          .map((item) => ({ id: item.id ?? null, nome: item.nome.trim(), status: item.status }))
           .filter((item) => item.nome),
         urgente: form.urgente,
-        ...(foto ? { foto } : {})
+        fotoArquivo,
+        removerFoto
       });
     } finally {
       setEnviando(false);
@@ -146,6 +174,10 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
         <span>Meta de arrecadação (R$)</span>
         <input type="number" min="1" step="0.01" required placeholder="1200" value={form.meta} onChange={mudar('meta')} />
       </label>
+      <label className="field">
+        <span>Mensalidade sugerida para apadrinhamento (R$, opcional)</span>
+        <input type="number" min="0" step="0.01" placeholder="50" value={form.mensalidadeSugerida} onChange={mudar('mensalidadeSugerida')} />
+      </label>
       <label className="field full">
         <span>Descrição</span>
         <textarea required placeholder="História e situação do animal" value={form.descricao} onChange={mudar('descricao')} />
@@ -158,24 +190,32 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
       <div className="field full">
         <span>Itens para doação (o doador escolhe o que quer levar)</span>
         <div className="itens-editor">
-          {itens.map((item, indice) => (
-            <div className="item-linha" key={indice}>
-              <input
-                maxLength={80}
-                placeholder="Ex.: Ração 10 kg"
-                value={item.nome}
-                onChange={(evento) => mudarItem(indice, evento.target.value)}
-              />
-              <button
-                className="icon-btn"
-                type="button"
-                aria-label="Remover item"
-                onClick={() => removerItem(indice)}
-              >
-                &times;
-              </button>
-            </div>
-          ))}
+          {itens.map((item, indice) => {
+            const doado = item.status === 'DOADO';
+            return (
+              <div className="item-linha" key={item.id ?? `novo-${indice}`}>
+                <input
+                  maxLength={80}
+                  placeholder="Ex.: Ração 10 kg"
+                  value={item.nome}
+                  disabled={doado}
+                  onChange={(evento) => mudarItem(indice, evento.target.value)}
+                />
+                {doado ? (
+                  <span className="badge badge-ok">Doado</span>
+                ) : (
+                  <button
+                    className="icon-btn"
+                    type="button"
+                    aria-label="Remover item"
+                    onClick={() => removerItem(indice)}
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
         <button className="btn btn-ghost btn-sm btn-adicionar-item" type="button" onClick={adicionarItem}>
           + Adicionar item
@@ -191,9 +231,21 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
         Caso urgente
       </label>
       <label className="field full">
-        <span>Foto do animal (opcional)</span>
-        <input type="file" accept="image/*" onChange={escolherFoto} />
-        {foto && <img className="foto-previa" src={srcFoto(foto)} alt="Prévia da foto" />}
+        <span>Foto do animal (opcional, JPEG/PNG/WebP até 2 MB)</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} />
+        {fotoPrevia && (
+          <div>
+            <img className="foto-previa" src={srcFoto(fotoPrevia)} alt="Prévia da foto" />
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              style={{ marginTop: '0.5rem' }}
+              onClick={limparFoto}
+            >
+              Remover foto
+            </button>
+          </div>
+        )}
       </label>
       <div className="form-actions full">
         {onCancelar && (

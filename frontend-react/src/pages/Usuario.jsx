@@ -321,11 +321,12 @@ export default function Usuario() {
           }}
         />
       )}
-            {escolhendoItens && (
+      {escolhendoItens && (
         <ItensModal
           animal={escolhendoItens}
           ong={ong}
           onFechar={() => setEscolhendoItens(null)}
+          onConcluir={carregar}
         />
       )}
       {doando && (
