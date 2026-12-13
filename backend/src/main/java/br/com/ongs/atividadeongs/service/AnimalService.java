@@ -450,7 +450,7 @@ public class AnimalService {
     }
 
     private BigDecimal arrecadado(Animal a) {
-        return doacaoRepository.somarValorPorAnimal(a.getId(), StatusDoacao.CANCELADA);
+        return doacaoRepository.somarValorPorAnimal(a.getId(), StatusDoacao.DOADO);
     }
 
     private String textoObrigatorio(String valor, String campo, Integer tamanhoMaximo) {

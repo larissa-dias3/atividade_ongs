@@ -33,6 +33,16 @@ public class SchemaConstraintUpdater implements ApplicationRunner {
                 "usuarios_perfil_check",
                 "perfil IN ('ADM', 'PROTETOR', 'USUARIO', 'PADRINHO')"
         );
+        atualizarCheckConstraint(
+                "doacoes",
+                "doacoes_perfil_check",
+                "perfil IN ('ADM', 'PROTETOR', 'USUARIO', 'PADRINHO')"
+        );
+        atualizarCheckConstraint(
+                "doacoes",
+                "doacoes_status_check",
+                "status IN ('PENDENTE', 'DOADO', 'CANCELADA')"
+        );
     }
 
     private void atualizarCheckConstraint(String tabela, String constraint, String expressao) {

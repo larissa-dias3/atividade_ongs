@@ -172,7 +172,7 @@ function AbaDoacoes({ doacoes, animais }) {
   }, [doacoes, periodo, de, ate]);
 
   const total = visiveis
-    .filter((doacao) => doacao.status !== 'CANCELADA')
+    .filter((doacao) => doacao.status === 'DOADO')
     .reduce((soma, doacao) => soma + Number(doacao.valor || 0), 0);
 
   function limpar() {

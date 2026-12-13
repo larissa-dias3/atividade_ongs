@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import * as api from '../lib/api.js';
+import { mesmoId } from '../lib/ids.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useToast } from '../components/Toast.jsx';
 import AbaApadrinhamentos from '../components/AbaApadrinhamentos.jsx';
 import AnimalCard from '../components/AnimalCard.jsx';
 import DetalhesAnimal from '../components/DetalhesAnimal.jsx';
@@ -29,11 +32,28 @@ function ehAvulsa(doacao) {
 }
 
 function rotuloForma(doacao) {
-  return doacao.formaPagamento === 'CARTAO' ? 'Cartão de crédito' : 'Pix';
+  if (doacao.formaPagamento === 'CARTAO') {
+    return doacao.parcelas && doacao.parcelas > 1
+      ? `Cartão de crédito (${doacao.parcelas}x)`
+      : 'Cartão de crédito';
+  }
+  return 'Pix';
+}
+
+function badgeStatus(status) {
+  if (status === 'DOADO') return { texto: 'Doado', classe: 'badge-ok' };
+  if (status === 'CANCELADA') return { texto: 'Cancelada', classe: 'badge-muted' };
+  return { texto: 'Pendente', classe: 'badge-muted' };
+}
+
+function rotaInternaCheckout(invoiceUrl) {
+  if (!invoiceUrl || !invoiceUrl.startsWith('#/')) return null;
+  return invoiceUrl.slice(1);
 }
 
 export default function Usuario() {
   const { usuario } = useAuth();
+  const toast = useToast();
   const [aba, setAba] = useState('animais');
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
@@ -99,8 +119,25 @@ export default function Usuario() {
 
   const { ong, todos, doacoes } = dados;
   const mapaAnimais = new Map(todos.map((animal) => [String(animal.id), animal]));
-  const minhas = doacoes.filter((doacao) => doacao.status !== 'CANCELADA' && ehAvulsa(doacao));
-  const totalDoado = minhas.reduce((soma, doacao) => soma + Number(doacao.valor || 0), 0);
+  const minhas = doacoes.filter((doacao) => ehAvulsa(doacao));
+  const confirmadas = minhas.filter((doacao) => doacao.status === 'DOADO');
+  const totalDoado = confirmadas.reduce((soma, doacao) => soma + Number(doacao.valor || 0), 0);
+
+  async function sincronizar(doacaoId) {
+    try {
+      const atualizada = await api.sincronizarDoacao(doacaoId);
+      if (atualizada.status === 'DOADO') {
+        toast('Pagamento confirmado!');
+      } else if (atualizada.status === 'CANCELADA') {
+        toast('Cobrança cancelada.', 'erro');
+      } else {
+        toast('Pagamento ainda pendente.');
+      }
+      await carregar();
+    } catch (e) {
+      toast(e.message || 'Não foi possível atualizar o status.', 'erro');
+    }
+  }
 
   function limparFiltros() {
     setBusca('');
@@ -201,19 +238,43 @@ export default function Usuario() {
 
           {visiveis.length > 0 ? (
             <div className="grid">
-              {visiveis.map((animal) => (
-                <AnimalCard key={animal.id} animal={animal}>
-                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDetalhes(animal)}>
-                    Ver detalhes
-                  </button>
-                                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setEscolhendoItens(animal)}>
-                    Ver itens
-                  </button>
-                  <button className="btn btn-primary btn-sm" type="button" onClick={() => setDoando(animal)}>
-                    Doar para {animal.nome}
-                  </button>
-                </AnimalCard>
-              ))}
+              {visiveis.map((animal) => {
+                const jaApadrinha = (animal.padrinhoIds || []).some((id) => mesmoId(id, usuario?.id));
+                return (
+                  <AnimalCard key={animal.id} animal={animal}>
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDetalhes(animal)}>
+                      Ver detalhes
+                    </button>
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setEscolhendoItens(animal)}>
+                      Ver itens
+                    </button>
+                    {jaApadrinha ? (
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        onClick={() => setAba('apadrinhamentos')}
+                      >
+                        Apadrinhado ✓
+                      </button>
+                    ) : (
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        onClick={() => setDoando({ animal, modalidade: 'PADRINHO' })}
+                      >
+                        Apadrinhar
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-primary btn-sm"
+                      type="button"
+                      onClick={() => setDoando({ animal, modalidade: 'AVULSA' })}
+                    >
+                      Doar para {animal.nome}
+                    </button>
+                  </AnimalCard>
+                );
+              })}
             </div>
           ) : (
             <div className="empty-state">
@@ -231,12 +292,12 @@ export default function Usuario() {
         <section>
           <div className="stats">
             <div className="stat">
-              <div className="stat-label">Total doado (R$)</div>
+              <div className="stat-label">Total confirmado (R$)</div>
               <div className="stat-value">{fmtMoeda(totalDoado)}</div>
             </div>
-                        <div className="stat">
-              <div className="stat-label">Doações avulsas</div>
-              <div className="stat-value">{minhas.length}</div>
+            <div className="stat">
+              <div className="stat-label">Doações confirmadas</div>
+              <div className="stat-value">{confirmadas.length}</div>
             </div>
           </div>
 
@@ -248,22 +309,52 @@ export default function Usuario() {
                     <th>Data</th>
                     <th>Cód</th>
                     <th>Animal</th>
-                    <th>Campanha</th>
                     <th>Forma de pagamento</th>
                     <th>Valor (R$)</th>
+                    <th>Status</th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {minhas.map((doacao) => {
                     const animal = mapaAnimais.get(String(doacao.animalId));
+                    const st = badgeStatus(doacao.status);
+                    const pendente = doacao.status === 'PENDENTE';
+                    const rotaInterna = rotaInternaCheckout(doacao.invoiceUrl);
+
                     return (
                       <tr key={doacao.id}>
                         <td>{fmtData(doacao.data)}</td>
                         <td>{doacao.id}</td>
                         <td>{animal?.nome || '—'}</td>
-                        <td>{animal?.campanha || '—'}</td>
                         <td>{rotuloForma(doacao)}</td>
                         <td className="valor">{fmtMoeda(doacao.valor)}</td>
+                        <td><span className={`badge ${st.classe}`}>{st.texto}</span></td>
+                        <td style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          {pendente && rotaInterna && (
+                            <Link className="btn btn-primary btn-sm" to={rotaInterna}>Pagar</Link>
+                          )}
+                          {pendente && !rotaInterna && doacao.invoiceUrl && (
+                            <>
+                              <a
+                                className="btn btn-primary btn-sm"
+                                href={doacao.invoiceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Pagar
+                              </a>
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                type="button"
+                                onClick={() => sincronizar(doacao.id)}
+                              >
+                                Atualizar
+                              </button>
+                            </>
+                          )}
+                          {!pendente && '—'}
+                        </td>
                       </tr>
                     );
                   })}
@@ -316,7 +407,7 @@ export default function Usuario() {
           ong={ong}
           onFechar={() => setDetalhes(null)}
           onDoar={() => {
-            setDoando(detalhes);
+            setDoando({ animal: detalhes, modalidade: 'AVULSA' });
             setDetalhes(null);
           }}
         />
@@ -331,8 +422,9 @@ export default function Usuario() {
       )}
       {doando && (
         <DoacaoModal
-          animal={doando}
+          animal={doando.animal}
           ong={ong}
+          modalidade={doando.modalidade}
           onFechar={() => setDoando(null)}
           onConcluir={carregar}
         />

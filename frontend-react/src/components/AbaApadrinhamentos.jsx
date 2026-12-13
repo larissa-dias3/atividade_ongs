@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAuth } from '../contexts/AuthContext.jsx';
+import { Link } from 'react-router-dom';
 import * as api from '../lib/api.js';
 import { fmtMoeda, srcFoto } from '../utils.js';
 import ConfirmarModal from './ConfirmarModal.jsx';
@@ -17,31 +17,31 @@ function proximaCobranca(inicio) {
 }
 
 function situacao(item) {
+  if (item.status === 'PENDENTE') return { rotulo: 'Pendente', classe: 'badge-muted' };
   if (item.status === 'CANCELADA') return { rotulo: 'Cancelada', classe: 'badge-muted' };
   if (item.animal && item.animal.status !== 'ATIVO') return { rotulo: 'Encerrada', classe: 'badge-muted' };
   return { rotulo: 'Ativa', classe: 'badge-ok' };
 }
 
+function rotaInternaCheckout(invoiceUrl) {
+  if (!invoiceUrl || !invoiceUrl.startsWith('#/')) return null;
+  return invoiceUrl.slice(1);
+}
+
 export default function AbaApadrinhamentos() {
   const toast = useToast();
-  const { usuario } = useAuth();
   const [itens, setItens] = useState(null);
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState(null);
 
   const carregar = useCallback(async () => {
-    const padrinhoId = usuario?.id;
-    if (padrinhoId == null) {
-      setItens([]);
-      return;
-    }
     const [assinaturas, animais] = await Promise.all([
-      api.listarAssinaturas(padrinhoId),
+      api.listarAssinaturas(),
       api.listarAnimais()
     ]);
     const mapa = new Map(animais.map((animal) => [String(animal.id), animal]));
     setItens(assinaturas.map((item) => ({ ...item, animal: mapa.get(String(item.animalId)) || null })));
-  }, [usuario?.id]);
+  }, []);
 
   useEffect(() => {
     carregar().catch((e) => setErro(e.message));
@@ -49,9 +49,13 @@ export default function AbaApadrinhamentos() {
 
   const ordenados = useMemo(() => {
     if (!itens) return [];
-    return [...itens].sort(
-      (a, b) => Number(situacao(a).rotulo !== 'Ativa') - Number(situacao(b).rotulo !== 'Ativa')
-    );
+    const peso = (item) => {
+      const rotulo = situacao(item).rotulo;
+      if (rotulo === 'Ativa') return 0;
+      if (rotulo === 'Pendente') return 1;
+      return 2;
+    };
+    return [...itens].sort((a, b) => peso(a) - peso(b));
   }, [itens]);
 
   if (erro) {
@@ -72,7 +76,7 @@ export default function AbaApadrinhamentos() {
     const alvo = cancelando;
     setCancelando(null);
     try {
-      await api.cancelarApadrinhamento(alvo);
+      await api.cancelarApadrinhamento(alvo.id);
       toast(`Apadrinhamento de ${alvo.animal?.nome || 'animal'} cancelado.`);
       await carregar();
     } catch (e) {
@@ -109,6 +113,9 @@ export default function AbaApadrinhamentos() {
               {ordenados.map((item) => {
                 const estado = situacao(item);
                 const ativa = estado.rotulo === 'Ativa';
+                const pendente = estado.rotulo === 'Pendente';
+                const rotaInterna = rotaInternaCheckout(item.invoiceUrl);
+
                 return (
                   <tr key={item.id}>
                     <td>
@@ -124,8 +131,23 @@ export default function AbaApadrinhamentos() {
                     <td className="valor">{fmtMoeda(item.valor)}</td>
                     <td>{ativa ? proximaCobranca(item.inicio).toLocaleDateString('pt-BR') : '—'}</td>
                     <td><span className={`badge ${estado.classe}`}>{estado.rotulo}</span></td>
-                    <td>
-                      {ativa && (
+                    <td style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      {pendente && rotaInterna && (
+                        <Link className="btn btn-sm btn-primary" to={rotaInterna}>
+                          Finalizar pagamento
+                        </Link>
+                      )}
+                      {pendente && !rotaInterna && item.invoiceUrl && (
+                        <a
+                          className="btn btn-sm btn-primary"
+                          href={item.invoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Pagar no Asaas
+                        </a>
+                      )}
+                      {(ativa || pendente) && (
                         <button
                           className="btn btn-sm btn-danger"
                           type="button"
@@ -143,12 +165,13 @@ export default function AbaApadrinhamentos() {
         </div>
       ) : (
         <div className="empty-state">
-          <p>Você ainda não apadrinha nenhum animal. Ao doar, escolha “Ser padrinho ou madrinha”.</p>
+          <p>Você ainda não apadrinha nenhum animal. Clique em “Apadrinhar” no card de um animal para começar.</p>
         </div>
       )}
 
       <p className="hint small">
-        Demonstração: a próxima cobrança é calculada pelo dia do início do apadrinhamento.
+        Você pode cancelar o apadrinhamento a qualquer momento; nenhuma nova cobrança mensal será gerada após o
+        cancelamento.
       </p>
 
       {cancelando && (
