@@ -8,6 +8,7 @@ import Login from './pages/Login.jsx';
 import Cadastro from './pages/Cadastro.jsx';
 import Usuario from './pages/Usuario.jsx';
 import Adm from './pages/Adm.jsx';
+import Conta from './pages/Conta.jsx';
 
 function RotaProtegida({ perfisPermitidos, children }) {
   const { estaAutenticado, perfil, carregando } = useAuth();
@@ -38,6 +39,14 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/cadastro" element={<Cadastro />} />
             <Route
+              path="/conta"
+              element={(
+                <RotaProtegida>
+                  <Conta />
+                </RotaProtegida>
+              )}
+            />
+            <Route
               path="/usuario"
               element={(
                 <RotaProtegida perfisPermitidos={['USUARIO', 'PADRINHO']}>
@@ -48,7 +57,7 @@ export default function App() {
             <Route
               path="/adm"
               element={(
-                <RotaProtegida perfisPermitidos={['ADM']}>
+                <RotaProtegida perfisPermitidos={['ADM', 'PROTETOR']}>
                   <Adm />
                 </RotaProtegida>
               )}
