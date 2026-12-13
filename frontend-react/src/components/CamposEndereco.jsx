@@ -135,34 +135,6 @@ export default function CamposEndereco({ valor, onChange }) {
   return (
     <>
       <label className="field">
-        <span>Rua</span>
-        <input name="rua" value={valor.rua} onChange={campo('rua')} autoComplete="address-line1" />
-      </label>
-      <label className="field">
-        <span>Nº</span>
-        <input name="numero" value={valor.numero} onChange={campo('numero')} />
-      </label>
-      <label className="field">
-        <span>Complemento</span>
-        <input name="complemento" value={valor.complemento} onChange={campo('complemento')} />
-      </label>
-      <label className="field">
-        <span>Cidade</span>
-        <input name="cidade" value={valor.cidade} onChange={campo('cidade')} autoComplete="address-level2" />
-      </label>
-      <label className="field">
-        <span>UF</span>
-        <input
-          name="uf"
-          maxLength={2}
-          value={valor.uf}
-          onChange={(evento) =>
-            alterar({ uf: evento.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) })
-          }
-          autoComplete="address-level1"
-        />
-      </label>
-      <label className="field">
         <span>CEP</span>
         <input
           name="cep"
@@ -174,6 +146,60 @@ export default function CamposEndereco({ valor, onChange }) {
             alterar({ cep: mascaraCep(evento.target.value) });
           }}
           autoComplete="postal-code"
+        />
+        <span className="field-help">Preenche rua, cidade e UF automaticamente.</span>
+      </label>
+      <label className="field">
+        <span>Rua</span>
+        <input
+          name="rua"
+          placeholder="Ex.: Rua das Flores"
+          value={valor.rua}
+          onChange={campo('rua')}
+          autoComplete="address-line1"
+        />
+      </label>
+      <label className="field">
+        <span>Número</span>
+        <input
+          name="numero"
+          placeholder="Ex.: 120"
+          value={valor.numero}
+          onChange={campo('numero')}
+        />
+      </label>
+      <label className="field">
+        <span>
+          Complemento <small className="field-opt">(opcional)</small>
+        </span>
+        <input
+          name="complemento"
+          placeholder="Bloco, sala, referência"
+          value={valor.complemento}
+          onChange={campo('complemento')}
+        />
+      </label>
+      <label className="field">
+        <span>Cidade</span>
+        <input
+          name="cidade"
+          placeholder="Ex.: São Paulo"
+          value={valor.cidade}
+          onChange={campo('cidade')}
+          autoComplete="address-level2"
+        />
+      </label>
+      <label className="field">
+        <span>UF</span>
+        <input
+          name="uf"
+          maxLength={2}
+          placeholder="SP"
+          value={valor.uf}
+          onChange={(evento) =>
+            alterar({ uf: evento.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) })
+          }
+          autoComplete="address-level1"
         />
       </label>
 

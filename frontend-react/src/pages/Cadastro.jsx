@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import CamposEndereco from '../components/CamposEndereco.jsx';
 import Modal from '../components/Modal.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -10,9 +10,11 @@ const TIPOS_PIX = ['CPF/CNPJ', 'E-mail', 'Telefone', 'Chave aleatória'];
 
 export default function Cadastro() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const { estaAutenticado, perfil, carregando, registrar } = useAuth();
-  const [tipoPerfil, setTipoPerfil] = useState('DOADOR');
+  const perfilInicial = searchParams.get('perfil') === 'PROTETOR' ? 'PROTETOR' : 'DOADOR';
+  const [tipoPerfil, setTipoPerfil] = useState(perfilInicial);
   const [nome, setNome] = useState('');
   const [documento, setDocumento] = useState('');
   const [email, setEmail] = useState('');
@@ -79,7 +81,7 @@ export default function Cadastro() {
         telefone: telefone.trim() || null,
         perfil: tipoPerfil,
         documento: documento.trim() || null,
-        endereco,
+        endereco: tipoPerfil === 'PROTETOR' ? endereco : null,
         tipoChavePix: tipoPerfil === 'PROTETOR' ? tipoChavePix : null,
         chavePix: tipoPerfil === 'PROTETOR' ? chavePix.trim() : null
       });
@@ -99,38 +101,49 @@ export default function Cadastro() {
     navigate(destino, { replace: true });
   }
 
+  const ehProtetor = tipoPerfil === 'PROTETOR';
+
   return (
     <section className="cadastro">
-      <h1>Criar Conta</h1>
-      <p className="muted">*Se ONG, digite os dados da ONG</p>
+      <h1>Criar conta</h1>
+      <p className="muted">
+        {ehProtetor
+          ? 'Cadastre os dados da sua ONG ou atuação como protetor para publicar animais que precisam de ajuda.'
+          : 'Crie sua conta de doador em poucos segundos para doar, apadrinhar animais e acompanhar suas contribuições.'}
+      </p>
 
       <form className="form-grid" onSubmit={enviar} noValidate>
         <label className="field full">
-          <span>Selecione seu perfil</span>
+          <span>Como você deseja participar?</span>
           <select
             name="perfil"
             value={tipoPerfil}
             onChange={(evento) => setTipoPerfil(evento.target.value)}
           >
-            <option value="DOADOR">Doador</option>
-            <option value="PROTETOR">ONG/Protetor/Tutor (para anunciar animais que precisam de ajuda)</option>
+            <option value="DOADOR">Doador — quero apoiar animais com doações, apadrinhamento ou itens</option>
+            <option value="PROTETOR">ONG / Protetor — quero anunciar animais que precisam de ajuda</option>
           </select>
         </label>
         <label className="field">
-          <span>Nome completo</span>
+          <span>{ehProtetor ? 'Nome da ONG ou protetor' : 'Nome completo'}</span>
           <input
             name="nome"
             required
             maxLength={120}
+            placeholder={ehProtetor ? 'Ex.: Patas Felizes' : 'Seu nome'}
             value={nome}
             onChange={(e) => setNome(e.target.value)}
           />
         </label>
         <label className="field">
-          <span>CPF ou CNPJ</span>
+          <span>
+            {ehProtetor ? 'CNPJ ou CPF' : 'CPF'}{' '}
+            <small className="field-opt">(opcional)</small>
+          </span>
           <input
             name="documento"
             maxLength={30}
+            placeholder={ehProtetor ? '00.000.000/0001-00' : '000.000.000-00'}
             value={documento}
             onChange={(e) => setDocumento(e.target.value)}
           />
@@ -143,12 +156,16 @@ export default function Cadastro() {
             required
             maxLength={160}
             autoComplete="email"
+            placeholder="seu@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
         <label className="field">
-          <span>Telefone</span>
+          <span>
+            {ehProtetor ? 'Telefone de contato' : 'Telefone'}{' '}
+            <small className="field-opt">(opcional)</small>
+          </span>
           <input
             name="telefone"
             type="tel"
@@ -160,7 +177,7 @@ export default function Cadastro() {
           />
         </label>
         <label className="field full">
-          <span>Senha (mínimo 8 caracteres)</span>
+          <span>Senha</span>
           <input
             name="senha"
             type="password"
@@ -168,17 +185,27 @@ export default function Cadastro() {
             minLength={8}
             maxLength={72}
             autoComplete="new-password"
+            placeholder="Mínimo de 8 caracteres"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
           />
         </label>
 
-        <CamposEndereco valor={endereco} onChange={setEndereco} />
-
-        {tipoPerfil === 'PROTETOR' && (
+        {ehProtetor && (
           <>
+            <div className="form-section-head full">
+              <h2>Endereço da ONG / Protetor</h2>
+              <p className="muted small">Ajuda os doadores a localizar sua instituição e entregar itens físicos.</p>
+            </div>
+
+            <CamposEndereco valor={endereco} onChange={setEndereco} />
+
+            <div className="form-section-head full">
+              <h2>Dados para receber doações</h2>
+            </div>
+
             <label className="field">
-              <span>Tipo da chave PIX para receber doações</span>
+              <span>Tipo da chave PIX</span>
               <select
                 name="tipoChavePix"
                 required
@@ -192,11 +219,12 @@ export default function Cadastro() {
               </select>
             </label>
             <label className="field">
-              <span>Chave PIX para receber as doações</span>
+              <span>Chave PIX</span>
               <input
                 name="chavePix"
                 required
                 maxLength={160}
+                placeholder="Informe sua chave PIX"
                 value={chavePix}
                 onChange={(e) => setChavePix(e.target.value)}
               />

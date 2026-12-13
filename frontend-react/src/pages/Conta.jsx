@@ -32,6 +32,8 @@ export default function Conta() {
   const [salvandoSenha, setSalvandoSenha] = useState(false);
   const [erroSenha, setErroSenha] = useState('');
 
+  const ehGestorOng = perfil === 'PROTETOR' || perfil === 'ADM';
+
   async function salvarDados(evento) {
     evento.preventDefault();
     if (!nome.trim()) {
@@ -41,12 +43,15 @@ export default function Conta() {
 
     setSalvandoDados(true);
     try {
-      const atualizado = await api.atualizarMe({
+      const payload = {
         nome: nome.trim(),
         telefone: telefone.trim() || null,
-        documento: documento.trim() || null,
-        endereco
-      });
+        documento: documento.trim() || null
+      };
+      if (ehGestorOng) {
+        payload.endereco = endereco;
+      }
+      const atualizado = await api.atualizarMe(payload);
       atualizarUsuarioLocal(atualizado);
       toast('Dados da conta atualizados.');
     } catch (erro) {
@@ -130,15 +135,19 @@ export default function Conta() {
           />
         </label>
         <label className="field full">
-          <span>CPF ou CNPJ</span>
+          <span>
+            {ehGestorOng ? 'CPF ou CNPJ' : 'CPF'}{' '}
+            <small className="field-opt">(opcional)</small>
+          </span>
           <input
             maxLength={30}
+            placeholder={ehGestorOng ? '00.000.000/0001-00' : '000.000.000-00'}
             value={documento}
             onChange={(e) => setDocumento(e.target.value)}
           />
         </label>
 
-        <CamposEndereco valor={endereco} onChange={setEndereco} />
+        {ehGestorOng && <CamposEndereco valor={endereco} onChange={setEndereco} />}
 
         <div className="form-actions">
           <button className="btn btn-primary" type="submit" disabled={salvandoDados}>
