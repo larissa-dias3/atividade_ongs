@@ -81,7 +81,9 @@ public class AuthService {
         usuario.setEmail(email);
         usuario.setTelefone(textoOuNull(dados.telefone()));
         usuario.setDocumento(textoOuNull(dados.documento()));
-        aplicarEnderecoUsuario(usuario, dados.endereco());
+        if (perfil == PerfilUsuario.PROTETOR) {
+            aplicarEnderecoUsuario(usuario, dados.endereco());
+        }
         usuario.setSenhaHash(passwordEncoder.encode(dados.senha()));
         usuario.setPerfil(perfil);
         usuario.setAtivo(Boolean.TRUE);
@@ -160,7 +162,8 @@ public class AuthService {
         if (dados.documento() != null) {
             usuario.setDocumento(textoOuNull(dados.documento()));
         }
-        if (dados.endereco() != null) {
+        if (dados.endereco() != null
+                && (usuario.getPerfil() == PerfilUsuario.PROTETOR || usuario.getPerfil() == PerfilUsuario.ADM)) {
             aplicarEnderecoUsuario(usuario, dados.endereco());
         }
 

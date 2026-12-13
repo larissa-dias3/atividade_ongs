@@ -97,7 +97,7 @@ class AuthMultiOngIntegrationTest {
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.usuario.perfil").value("USUARIO"))
                 .andExpect(jsonPath("$.usuario.documento").value("123.456.789-00"))
-                .andExpect(jsonPath("$.usuario.endereco.uf").value("SP"))
+                .andExpect(jsonPath("$.usuario.endereco.uf").isEmpty())
                 .andReturn();
 
         String tokenOriginal = JsonPath.read(regResult.getResponse().getContentAsString(), "$.accessToken");
@@ -132,7 +132,7 @@ class AuthMultiOngIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Maria Atualizada"))
                 .andExpect(jsonPath("$.documento").value("987.654.321-00"))
-                .andExpect(jsonPath("$.endereco.rua").value("Av Paulista"));
+                .andExpect(jsonPath("$.endereco.rua").isEmpty());
 
         // Alterar senha devolve novo JWT e revoga o antigo
         MvcResult senhaResult = mockMvc.perform(put("/api/usuarios/me/senha")

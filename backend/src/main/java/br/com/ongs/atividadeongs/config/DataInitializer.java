@@ -8,6 +8,7 @@ import br.com.ongs.atividadeongs.models.Usuario;
 import br.com.ongs.atividadeongs.repository.AnimalRepository;
 import br.com.ongs.atividadeongs.repository.OngRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
+import br.com.ongs.atividadeongs.service.AnimalService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -59,12 +60,20 @@ public class DataInitializer implements CommandLineRunner {
         this.padrinhoSenha = padrinhoSenha;
     }
 
+    private static final String HISTORIA_ONG_PADRAO =
+            "A Patas Felizes nasceu em 2019 a partir da união de voluntários apaixonados pelo bem-estar animal. "
+                    + "Começamos resgatando cães e gatos em situação de vulnerabilidade nas ruas da cidade, oferecendo "
+                    + "atendimento veterinário, castração, recuperação emocional e lares seguros.\n\n"
+                    + "Hoje mantemos abrigos temporários e parcerias com clínicas locais graças à transparência de "
+                    + "cada campanha e ao apoio contínuo de doadores e padrinhos.";
+
     @Override
     @Transactional
     public void run(String... args) {
         Usuario admin = criarAdminPadraoSeNecessario();
         Ong ongPadrao = criarOuVincularOngPadrao(admin);
         vincularAnimaisSemOng(ongPadrao);
+        normalizarEspeciesExistentes();
         criarPadrinhoPadraoSeNecessario();
     }
 
@@ -90,11 +99,19 @@ public class DataInitializer implements CommandLineRunner {
         Optional<Ong> existente = ongRepository.findFirstByOrderByIdAsc();
         if (existente.isPresent()) {
             Ong ong = existente.get();
+            boolean alterada = false;
             if (ong.getResponsavel() == null && admin != null
                     && ongRepository.findByResponsavelId(admin.getId()).isEmpty()) {
                 ong.setResponsavel(admin);
-                ong = ongRepository.save(ong);
+                alterada = true;
                 log.info("ONG padrão vinculada ao administrador: {}", adminEmail);
+            }
+            if (ong.getHistoria() == null || ong.getHistoria().isBlank()) {
+                ong.setHistoria(HISTORIA_ONG_PADRAO);
+                alterada = true;
+            }
+            if (alterada) {
+                ong = ongRepository.save(ong);
             }
             return ong;
         }
@@ -103,6 +120,7 @@ public class DataInitializer implements CommandLineRunner {
         ong.setResponsavel(admin);
         ong.setNome("Patas Felizes");
         ong.setDescricao("ONG dedicada ao resgate, tratamento e adoção de animais abandonados.");
+        ong.setHistoria(HISTORIA_ONG_PADRAO);
         ong.setChavePix("contato@patasfelizes.org.br");
         ong.setTipoChavePix(TipoChavePix.EMAIL);
         ong.setTelefone("(11) 99999-0000");
@@ -130,6 +148,22 @@ public class DataInitializer implements CommandLineRunner {
         }
         animalRepository.saveAll(orfaos);
         log.info("{} animal(is) legado(s) vinculado(s) à ONG padrão.", orfaos.size());
+    }
+
+    private void normalizarEspeciesExistentes() {
+        var todos = animalRepository.findAll();
+        var alterados = new java.util.ArrayList<Animal>();
+        for (Animal animal : todos) {
+            String normalizada = AnimalService.normalizarEspecie(animal.getEspecie());
+            if (normalizada != null && !normalizada.equals(animal.getEspecie())) {
+                animal.setEspecie(normalizada);
+                alterados.add(animal);
+            }
+        }
+        if (!alterados.isEmpty()) {
+            animalRepository.saveAll(alterados);
+            log.info("{} animal(is) com espécie normalizada.", alterados.size());
+        }
     }
 
     private void criarPadrinhoPadraoSeNecessario() {

@@ -40,6 +40,12 @@ public class AssinaturaController {
                 .body(criada);
     }
 
+    @PostMapping("/{id}/sincronizar")
+    public ResponseEntity<AssinaturaResponse> sincronizar(@PathVariable Long id,
+                                                          Authentication authentication) {
+        return ResponseEntity.ok(assinaturaService.sincronizar(id, authentication.getName()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<AssinaturaResponse> cancelar(@PathVariable Long id,
                                                        Authentication authentication) {

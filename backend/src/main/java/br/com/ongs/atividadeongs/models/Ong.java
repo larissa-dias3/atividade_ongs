@@ -30,6 +30,9 @@ public class Ong {
     @Column(columnDefinition = "TEXT")
     private String descricao;
 
+    @Column(columnDefinition = "TEXT")
+    private String historia;
+
     @Column(name = "chave_pix", nullable = false, length = 160)
     private String chavePix;
 
@@ -94,6 +97,14 @@ public class Ong {
 
     public void setDescricao(String descricao) {
         this.descricao = descricao;
+    }
+
+    public String getHistoria() {
+        return historia;
+    }
+
+    public void setHistoria(String historia) {
+        this.historia = historia;
     }
 
     public String getChavePix() {

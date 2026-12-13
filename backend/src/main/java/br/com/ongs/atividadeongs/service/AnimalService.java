@@ -31,11 +31,13 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -333,7 +335,7 @@ public class AnimalService {
 
     private void aplicarDadosComuns(Animal animal, AnimalRequest req, boolean criacao) {
         String nome = textoObrigatorio(req.nome(), "nome", TAMANHO_MAXIMO_NOME);
-        String especie = textoObrigatorio(req.especie(), "espécie", TAMANHO_MAXIMO_ESPECIE);
+        String especie = normalizarEspecie(textoObrigatorio(req.especie(), "espécie", TAMANHO_MAXIMO_ESPECIE));
         String descricao = textoObrigatorio(req.descricao(), "descrição", null);
 
         if (req.meta() == null || req.meta().signum() <= 0) {
@@ -451,6 +453,28 @@ public class AnimalService {
 
     private BigDecimal arrecadado(Animal a) {
         return doacaoRepository.somarValorPorAnimal(a.getId(), StatusDoacao.DOADO);
+    }
+
+    public static String normalizarEspecie(String bruto) {
+        if (bruto == null) {
+            return null;
+        }
+        String limpo = bruto.trim().replaceAll("\\s+", " ");
+        if (limpo.isEmpty()) {
+            return limpo;
+        }
+        String chave = Normalizer.normalize(limpo, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+
+        return switch (chave) {
+            case "cachorro", "cachorros", "cao", "caes" -> "Cachorro";
+            case "gato", "gatos" -> "Gato";
+            case "coelho", "coelhos" -> "Coelho";
+            case "cavalo", "cavalos" -> "Cavalo";
+            case "ave", "aves", "passaro", "passaros" -> "Ave";
+            default -> limpo.substring(0, 1).toUpperCase(Locale.ROOT) + limpo.substring(1);
+        };
     }
 
     private String textoObrigatorio(String valor, String campo, Integer tamanhoMaximo) {
