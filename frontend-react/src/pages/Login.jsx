@@ -85,8 +85,9 @@ export default function Login() {
           </button>
         </form>
         {erro && <p className="auth-demo" role="alert">{erro}</p>}
+        <p className="auth-alt">Ainda não tem cadastro?</p>
         <Link className="btn btn-outline-light" to="/cadastro">
-          Não tenho uma conta. <strong>Criar conta</strong>
+          Criar conta
         </Link>
       </div>
     </section>
