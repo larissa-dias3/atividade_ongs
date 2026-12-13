@@ -128,6 +128,14 @@ export async function alterarSenha({ senhaAtual, novaSenha }) {
 
 /* ===== ONG ===== */
 
+export async function listarOngs() {
+  return http('/ongs');
+}
+
+export async function obterOng(id) {
+  return http(`/ongs/${id}`);
+}
+
 export async function getOng() {
   return http('/ong');
 }
@@ -296,6 +304,10 @@ export async function criarAssinatura({ animalId, valor }) {
     method: 'POST',
     body: JSON.stringify({ animalId, valor })
   });
+}
+
+export async function sincronizarAssinatura(assinaturaId) {
+  return http(`/assinaturas/${assinaturaId}/sincronizar`, { method: 'POST' });
 }
 
 export async function cancelarApadrinhamento(assinaturaId) {

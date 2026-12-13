@@ -10,17 +10,20 @@ import DetalhesAnimal from '../components/DetalhesAnimal.jsx';
 import DoacaoModal from '../components/DoacaoModal.jsx';
 import Modal from '../components/Modal.jsx';
 import ItensModal from '../components/ItensModal.jsx';
+import PerfilOngModal from '../components/PerfilOngModal.jsx';
 import { fmtData, fmtMoeda } from '../utils.js';
-import { especiesAnunciadas, filtrarEOrdenar } from '../filtros.js';
+import { especiesAnunciadas, filtrarEOrdenar, normalizar } from '../filtros.js';
 
 const ROTULOS_ABA = {
   animais: 'Animais para ajudar',
+  ongs: 'ONGs e protetores',
   doacoes: 'Minhas doações',
   apadrinhamentos: 'Meus apadrinhamentos'
 };
 
 const SUBTITULOS = {
-  animais: 'Escolha um animal e faça sua doação via PIX.',
+  animais: 'Escolha um animal para apoiar com doação, apadrinhamento ou itens.',
+  ongs: 'Conheça as ONGs cadastradas, suas histórias de vida e os animais sob seus cuidados.',
   doacoes: 'Acompanhe aqui suas doações avulsas.',
   apadrinhamentos: 'Acompanhe os animais que você apadrinha.'
 };
@@ -63,17 +66,20 @@ export default function Usuario() {
   const [especie, setEspecie] = useState('');
   const [ongSelecionada, setOngSelecionada] = useState('');
   const [buscandoOng, setBuscandoOng] = useState(false);
+  const [buscaOng, setBuscaOng] = useState('');
+  const [perfilOngAberto, setPerfilOngAberto] = useState(null);
   const [detalhes, setDetalhes] = useState(null);
   const [doando, setDoando] = useState(null);
   const [escolhendoItens, setEscolhendoItens] = useState(null);
 
   const carregar = useCallback(async () => {
-    const [ong, todos, doacoes] = await Promise.all([
+    const [ong, ongs, todos, doacoes] = await Promise.all([
       api.getOng(),
+      api.listarOngs(),
       api.listarAnimais(),
       api.listarMinhasDoacoes()
     ]);
-    setDados({ ong, todos, doacoes });
+    setDados({ ong, ongs, todos, doacoes });
   }, []);
 
   useEffect(() => {
@@ -87,16 +93,36 @@ export default function Usuario() {
 
   const especies = useMemo(() => especiesAnunciadas(ativos), [ativos]);
 
+  const ongsLista = useMemo(() => (dados?.ongs || []), [dados]);
+
+  const ongsFiltradas = useMemo(() => {
+    const termo = normalizar(buscaOng);
+    if (!termo) return ongsLista;
+    return ongsLista.filter((item) => {
+      const cidade = item.enderecoDetalhes?.cidade || '';
+      const texto = `${item.nome || ''} ${cidade} ${item.endereco || ''}`;
+      return normalizar(texto).includes(termo);
+    });
+  }, [ongsLista, buscaOng]);
+
   const ongsComAnuncios = useMemo(() => {
+    if (ongsLista.length > 0) {
+      return ongsLista.map((item) => ({
+        id: item.id,
+        nome: item.nome,
+        total: Number(item.animaisAtivos ?? 0),
+        ong: item
+      }));
+    }
     const contagem = new Map();
     ativos.forEach((animal) => {
       if (!animal.ongNome) return;
       contagem.set(animal.ongNome, (contagem.get(animal.ongNome) || 0) + 1);
     });
     return [...contagem.entries()]
-      .map(([nome, total]) => ({ nome, total }))
+      .map(([nome, total]) => ({ id: nome, nome, total, ong: null }))
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  }, [ativos]);
+  }, [ongsLista, ativos]);
 
   const visiveis = useMemo(
     () =>
@@ -150,6 +176,19 @@ export default function Usuario() {
   function escolherOng(nome) {
     setOngSelecionada(nome);
     setBuscandoOng(false);
+    setPerfilOngAberto(null);
+    setAba('animais');
+  }
+
+  function abrirOngDoAnimal(animal) {
+    const encontrada = ongsLista.find(
+      (item) => (animal.ongId != null && mesmoId(item.id, animal.ongId))
+        || (animal.ongNome && item.nome === animal.ongNome)
+    );
+    if (encontrada) {
+      setDetalhes(null);
+      setPerfilOngAberto(encontrada);
+    }
   }
 
   return (
@@ -281,10 +320,90 @@ export default function Usuario() {
               <p>Nenhum animal encontrado com esses filtros.</p>
             </div>
           )}
+        </section>
+      )}
 
-          <p className="hint">
-            A doação é registrada como “doada” por confiança — não há confirmação real de pagamento neste MVP.
+      {aba === 'ongs' && (
+        <section>
+          <div className="filtros">
+            <label className="field">
+              <span>Buscar ONG ou cidade</span>
+              <input
+                type="search"
+                placeholder="Nome da ONG, protetor ou cidade"
+                value={buscaOng}
+                onChange={(evento) => setBuscaOng(evento.target.value)}
+              />
+            </label>
+            {buscaOng && (
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setBuscaOng('')}>
+                Limpar busca
+              </button>
+            )}
+          </div>
+
+          <p className="muted">
+            {ongsFiltradas.length
+              ? `${ongsFiltradas.length} ${ongsFiltradas.length === 1 ? 'ONG cadastrada' : 'ONGs cadastradas'}.`
+              : 'Nenhuma ONG encontrada.'}
           </p>
+
+          {ongsFiltradas.length > 0 ? (
+            <div className="grid">
+              {ongsFiltradas.map((item) => {
+                const localizacao = item.enderecoDetalhes?.cidade
+                  ? [item.enderecoDetalhes.cidade, item.enderecoDetalhes.uf].filter(Boolean).join('/')
+                  : '';
+                const ativosOng = Number(item.animaisAtivos ?? 0);
+                const totalOng = Number(item.totalAnimais ?? 0);
+                const resumo = item.descricao || item.historia || 'Conheça o perfil desta instituição e os animais que ela cuida.';
+
+                return (
+                  <article className="card ong-card" key={item.id}>
+                    <div className="ong-card-head">
+                      <div>
+                        <h3>{item.nome}</h3>
+                        {localizacao && <p className="muted small">{localizacao}</p>}
+                      </div>
+                      <span className="badge badge-ok">
+                        {ativosOng} {ativosOng === 1 ? 'animal ativo' : 'animais ativos'}
+                      </span>
+                    </div>
+
+                    <p className="ong-card-desc">{resumo}</p>
+
+                    <div className="ong-stats">
+                      <span>{totalOng} {totalOng === 1 ? 'animal acolhido' : 'animais acolhidos'}</span>
+                      {item.telefone && <span>· {item.telefone}</span>}
+                    </div>
+
+                    <div className="card-actions">
+                      <button
+                        className="btn btn-primary btn-sm"
+                        type="button"
+                        onClick={() => setPerfilOngAberto(item)}
+                      >
+                        Ver perfil e história
+                      </button>
+                      {ativosOng > 0 && (
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          onClick={() => escolherOng(item.nome)}
+                        >
+                          Ver animais ({ativosOng})
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <p>Nenhuma ONG ou protetor encontrado.</p>
+            </div>
+          )}
         </section>
       )}
 
@@ -383,22 +502,47 @@ export default function Usuario() {
                 Todas as ONGs e tutores
               </button>
               {ongsComAnuncios.map((item) => (
-                <button
-                  key={item.nome}
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => escolherOng(item.nome)}
-                >
-                  {item.nome} · {item.total} {item.total === 1 ? 'animal' : 'animais'}
-                </button>
+                <div key={item.id} className="ong-busca-linha">
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    style={{ flex: 1, justifyContent: 'space-between' }}
+                    onClick={() => escolherOng(item.nome)}
+                  >
+                    <span>{item.nome}</span>
+                    <span className="muted small">
+                      {item.total} {item.total === 1 ? 'animal' : 'animais'}
+                    </span>
+                  </button>
+                  {item.ong && (
+                    <button
+                      className="btn btn-sm"
+                      type="button"
+                      onClick={() => {
+                        setBuscandoOng(false);
+                        setPerfilOngAberto(item.ong);
+                      }}
+                    >
+                      Perfil
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           ) : (
             <div className="empty-state">
-              <p>Nenhuma ONG ou tutor com anúncios publicados.</p>
+              <p>Nenhuma ONG ou tutor cadastrado ainda.</p>
             </div>
           )}
         </Modal>
+      )}
+
+      {perfilOngAberto && (
+        <PerfilOngModal
+          ong={perfilOngAberto}
+          onFechar={() => setPerfilOngAberto(null)}
+          onVerAnimais={escolherOng}
+        />
       )}
 
       {detalhes && (
@@ -406,6 +550,14 @@ export default function Usuario() {
           animal={detalhes}
           ong={ong}
           onFechar={() => setDetalhes(null)}
+          onVerOng={
+            ongsLista.some(
+              (item) => (detalhes.ongId != null && mesmoId(item.id, detalhes.ongId))
+                || (detalhes.ongNome && item.nome === detalhes.ongNome)
+            )
+              ? () => abrirOngDoAnimal(detalhes)
+              : undefined
+          }
           onDoar={() => {
             setDoando({ animal: detalhes, modalidade: 'AVULSA' });
             setDetalhes(null);
