@@ -2,9 +2,15 @@ package br.com.ongs.atividadeongs.service;
 
 import br.com.ongs.atividadeongs.dto.DoacaoRequest;
 import br.com.ongs.atividadeongs.dto.DoacaoResponse;
+import br.com.ongs.atividadeongs.exception.CredenciaisInvalidasException;
 import br.com.ongs.atividadeongs.exception.RecursoNaoEncontradoException;
 import br.com.ongs.atividadeongs.exception.RegraNegocioException;
-import br.com.ongs.atividadeongs.models.*;
+import br.com.ongs.atividadeongs.models.Animal;
+import br.com.ongs.atividadeongs.models.Doacao;
+import br.com.ongs.atividadeongs.models.PerfilUsuario;
+import br.com.ongs.atividadeongs.models.StatusAnimal;
+import br.com.ongs.atividadeongs.models.StatusDoacao;
+import br.com.ongs.atividadeongs.models.Usuario;
 import br.com.ongs.atividadeongs.repository.AnimalRepository;
 import br.com.ongs.atividadeongs.repository.DoacaoRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
@@ -41,8 +47,17 @@ public class DoacaoService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<DoacaoResponse> listarMinhas(String email) {
+        Usuario doador = buscarUsuario(email);
+        return doacaoRepository.findByDoadorIdOrderByDataDesc(doador.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     @Transactional
-    public DoacaoResponse criar(DoacaoRequest dados) {
+    public DoacaoResponse criar(DoacaoRequest dados, String email) {
         if (dados.animalId() == null) {
             throw new IllegalArgumentException("Informe o animal da doação.");
         }
@@ -65,55 +80,25 @@ public class DoacaoService {
             throw new RegraNegocioException("O animal está inativo.");
         }
 
-        if (dados.perfil() == null) {
-            throw new IllegalArgumentException("Informe o perfil do doador.");
-        }
-
-        Usuario padrinho = null;
-
-        if (dados.perfil() == PerfilUsuario.PADRINHO) {
-            if (dados.padrinhoId() == null) {
-                throw new IllegalArgumentException("Informe o padrinho da doação.");
-            }
-
-            padrinho = usuarioRepository.findById(dados.padrinhoId())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException("Padrinho não encontrado."));
-
-            if (padrinho.getPerfil() != PerfilUsuario.PADRINHO) {
-                throw new IllegalArgumentException("O usuário informado não possui perfil de padrinho.");
-            }
-        } else if (dados.padrinhoId() != null) {
-            throw new IllegalArgumentException("Somente doações de padrinhos podem informar padrinhoId.");
-        }
-
-        String nome = dados.doadorNome();
-
-        if (nome == null || nome.isBlank()) {
-            nome = "Doador anônimo";
-        } else {
-            nome = nome.trim();
-        }
-
-        if (nome.length() > 120) {
-            throw new IllegalArgumentException("O nome do doador deve ter até 120 caracteres.");
-        }
+        Usuario doador = buscarUsuario(email);
 
         Doacao doacao = new Doacao();
         doacao.setAnimal(animal);
-        doacao.setPerfil(dados.perfil());
-        doacao.setPadrinho(padrinho);
-        doacao.setDoadorNome(nome);
+        doacao.setDoador(doador);
+        doacao.setPerfil(doador.getPerfil());
+        doacao.setDoadorNome(doador.getNome());
         doacao.setValor(valor);
         doacao.setData(Instant.now());
         doacao.setStatus(StatusDoacao.DOADO);
 
-        // Uma doação feita como padrinho consolida o apadrinhamento do animal.
-        if (padrinho != null) {
-            Usuario padrinhoDaDoacao = padrinho;
+        // Uma doação feita por padrinho também consolida o apadrinhamento.
+        if (doador.getPerfil() == PerfilUsuario.PADRINHO) {
+            doacao.setPadrinho(doador);
+
             boolean jaVinculado = animal.getPadrinhos().stream()
-                    .anyMatch(p -> Objects.equals(p.getId(), padrinhoDaDoacao.getId()));
+                    .anyMatch(p -> Objects.equals(p.getId(), doador.getId()));
             if (!jaVinculado) {
-                animal.getPadrinhos().add(padrinho);
+                animal.getPadrinhos().add(doador);
                 animalRepository.save(animal);
             }
         }
@@ -121,14 +106,19 @@ public class DoacaoService {
         return toResponse(doacaoRepository.save(doacao));
     }
 
+    private Usuario buscarUsuario(String email) {
+        return usuarioRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new CredenciaisInvalidasException("Usuário não encontrado."));
+    }
+
     private DoacaoResponse toResponse(Doacao doacao) {
-        Long padrinhoId = doacao.getPadrinho() == null
-                ? null
-                : doacao.getPadrinho().getId();
+        Long doadorId = doacao.getDoador() == null ? null : doacao.getDoador().getId();
+        Long padrinhoId = doacao.getPadrinho() == null ? null : doacao.getPadrinho().getId();
 
         return new DoacaoResponse(
                 doacao.getId(),
                 doacao.getAnimal().getId(),
+                doadorId,
                 doacao.getPerfil(),
                 padrinhoId,
                 doacao.getDoadorNome(),

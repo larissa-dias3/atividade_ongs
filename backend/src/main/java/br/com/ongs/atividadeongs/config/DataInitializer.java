@@ -8,34 +8,57 @@ import br.com.ongs.atividadeongs.repository.OngRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+import java.util.Optional;
+
 /**
  * Garante o mínimo necessário para o MVP funcionar em um banco vazio:
- * uma ONG e um padrinho. Não cria animais nem vínculos de apadrinhamento,
- * que são gerenciados pela aplicação.
+ * uma ONG, um administrador e um padrinho de demonstração.
  */
 @Component
+@ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class DataInitializer implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
-    private static final String PADRINHO_EMAIL = "carlos.andrade@email.com";
-
     private final OngRepository ongRepository;
     private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final String adminEmail;
+    private final String adminSenha;
+    private final String padrinhoEmail;
+    private final String padrinhoSenha;
 
-    public DataInitializer(OngRepository ongRepository, UsuarioRepository usuarioRepository) {
+    public DataInitializer(
+            OngRepository ongRepository,
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${app.seed.admin.email}") String adminEmail,
+            @Value("${app.seed.admin.senha}") String adminSenha,
+            @Value("${app.seed.padrinho.email}") String padrinhoEmail,
+            @Value("${app.seed.padrinho.senha}") String padrinhoSenha
+    ) {
         this.ongRepository = ongRepository;
         this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.adminEmail = normalizarEmail(adminEmail);
+        this.adminSenha = adminSenha;
+        this.padrinhoEmail = normalizarEmail(padrinhoEmail);
+        this.padrinhoSenha = padrinhoSenha;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
         criarOngPadraoSeNecessario();
+        criarAdminPadraoSeNecessario();
         criarPadrinhoPadraoSeNecessario();
     }
 
@@ -56,21 +79,66 @@ public class DataInitializer implements CommandLineRunner {
         log.info("ONG padrão criada para o MVP.");
     }
 
+    private void criarAdminPadraoSeNecessario() {
+        if (usuarioRepository.findByEmailIgnoreCase(adminEmail).isPresent()) {
+            return;
+        }
+
+        Usuario admin = new Usuario();
+        admin.setNome("Administrador");
+        admin.setEmail(adminEmail);
+        admin.setSenhaHash(passwordEncoder.encode(adminSenha));
+        admin.setPerfil(PerfilUsuario.ADM);
+        admin.setAtivo(Boolean.TRUE);
+        usuarioRepository.save(admin);
+
+        log.info("Administrador padrão criado: {}", adminEmail);
+    }
+
     private void criarPadrinhoPadraoSeNecessario() {
+        Optional<Usuario> existente = usuarioRepository.findByEmailIgnoreCase(padrinhoEmail);
+
+        if (existente.isPresent()) {
+            Usuario padrinho = existente.get();
+
+            if (padrinho.getPerfil() != PerfilUsuario.PADRINHO) {
+                log.warn("Seed do padrinho ignorado: e-mail {} já pertence ao perfil {}.",
+                        padrinhoEmail, padrinho.getPerfil());
+                return;
+            }
+
+            boolean alterado = false;
+            if (padrinho.getSenhaHash() == null || padrinho.getSenhaHash().isBlank()) {
+                padrinho.setSenhaHash(passwordEncoder.encode(padrinhoSenha));
+                alterado = true;
+            }
+            if (padrinho.getAtivo() == null) {
+                padrinho.setAtivo(Boolean.TRUE);
+                alterado = true;
+            }
+            if (alterado) {
+                usuarioRepository.save(padrinho);
+                log.info("Senha do padrinho padrão definida: {}", padrinhoEmail);
+            }
+            return;
+        }
+
         if (!usuarioRepository.findByPerfil(PerfilUsuario.PADRINHO).isEmpty()) {
             return;
         }
 
-        Usuario padrinho = usuarioRepository.findByEmailIgnoreCase(PADRINHO_EMAIL)
-                .orElseGet(Usuario::new);
-
-        if (padrinho.getId() == null) {
-            padrinho.setNome("Carlos Andrade");
-            padrinho.setEmail(PADRINHO_EMAIL);
-        }
+        Usuario padrinho = new Usuario();
+        padrinho.setNome("Carlos Andrade");
+        padrinho.setEmail(padrinhoEmail);
+        padrinho.setSenhaHash(passwordEncoder.encode(padrinhoSenha));
         padrinho.setPerfil(PerfilUsuario.PADRINHO);
+        padrinho.setAtivo(Boolean.TRUE);
         usuarioRepository.save(padrinho);
 
-        log.info("Padrinho padrão criado para o MVP.");
+        log.info("Padrinho padrão criado: {}", padrinhoEmail);
+    }
+
+    private String normalizarEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 }

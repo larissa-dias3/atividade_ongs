@@ -10,8 +10,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +34,29 @@ public class Usuario {
     @Column(nullable = false, unique = true, length = 160)
     private String email;
 
+    @JsonIgnore
+    @Column(name = "senha_hash", length = 100)
+    private String senhaHash;
+
+    @Column(length = 30)
+    private String telefone;
+
+    @Column
+    private Boolean ativo = Boolean.TRUE;
+
+    @Column(name = "criado_em")
+    private Instant criadoEm;
+
+    @Column(name = "ultimo_login_em")
+    private Instant ultimoLoginEm;
+
+    /**
+     * Versão dos tokens emitidos para o usuário. Incrementada no logout e na
+     * troca de senha para invalidar tokens antigos (revogação stateless).
+     */
+    @Column(name = "token_version")
+    private Integer tokenVersion = 0;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PerfilUsuario perfil = PerfilUsuario.USUARIO;
@@ -43,6 +68,19 @@ public class Usuario {
     @JsonIgnore
     @OneToMany(mappedBy = "padrinho")
     private List<Doacao> doacoes = new ArrayList<>();
+
+    @PrePersist
+    void preencherPadroes() {
+        if (criadoEm == null) {
+            criadoEm = Instant.now();
+        }
+        if (ativo == null) {
+            ativo = Boolean.TRUE;
+        }
+        if (tokenVersion == null) {
+            tokenVersion = 0;
+        }
+    }
 
     public Usuario() {
     }
@@ -69,6 +107,62 @@ public class Usuario {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getSenhaHash() {
+        return senhaHash;
+    }
+
+    public void setSenhaHash(String senhaHash) {
+        this.senhaHash = senhaHash;
+    }
+
+    public String getTelefone() {
+        return telefone;
+    }
+
+    public void setTelefone(String telefone) {
+        this.telefone = telefone;
+    }
+
+    public Boolean getAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(Boolean ativo) {
+        this.ativo = ativo;
+    }
+
+    public boolean estaAtivo() {
+        return ativo == null || ativo;
+    }
+
+    public Instant getCriadoEm() {
+        return criadoEm;
+    }
+
+    public void setCriadoEm(Instant criadoEm) {
+        this.criadoEm = criadoEm;
+    }
+
+    public Instant getUltimoLoginEm() {
+        return ultimoLoginEm;
+    }
+
+    public void setUltimoLoginEm(Instant ultimoLoginEm) {
+        this.ultimoLoginEm = ultimoLoginEm;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
+
+    public void setTokenVersion(Integer tokenVersion) {
+        this.tokenVersion = tokenVersion;
+    }
+
+    public void incrementarTokenVersion() {
+        this.tokenVersion = getTokenVersion() + 1;
     }
 
     public PerfilUsuario getPerfil() {

@@ -17,6 +17,8 @@ public interface DoacaoRepository extends JpaRepository<Doacao, Long> {
 
     List<Doacao> findByPadrinhoIdOrderByDataDesc(Long padrinhoId);
 
+    List<Doacao> findByDoadorIdOrderByDataDesc(Long doadorId);
+
     List<Doacao> findByStatus(StatusDoacao status);
 
     @Query("select coalesce(sum(d.valor), 0) from Doacao d " +

@@ -9,6 +9,7 @@ import java.time.Instant;
 public record DoacaoResponse(
         Long id,
         Long animalId,
+        Long doadorId,
         PerfilUsuario perfil,
         Long padrinhoId,
         String doadorNome,

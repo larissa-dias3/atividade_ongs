@@ -6,6 +6,7 @@ import br.com.ongs.atividadeongs.models.Ong;
 import br.com.ongs.atividadeongs.models.TipoChavePix;
 import br.com.ongs.atividadeongs.repository.OngRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -37,6 +38,7 @@ public class OngController {
     }
 
     @PutMapping
+    @PreAuthorize("hasRole('ADM')")
     public ResponseEntity<OngResponse> atualizar(@RequestBody OngRequest dados) {
         Ong ong = ongRepository.findFirstByOrderByIdAsc().orElseGet(Ong::new);
         boolean nova = ong.getId() == null;

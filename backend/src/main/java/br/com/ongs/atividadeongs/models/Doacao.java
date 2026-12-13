@@ -36,6 +36,10 @@ public class Doacao {
     @JoinColumn(name = "padrinho_id")
     private Usuario padrinho;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doador_id")
+    private Usuario doador;
+
     @Column(name = "doador_nome", nullable = false, length = 120)
     private String doadorNome;
 
@@ -92,6 +96,14 @@ public class Doacao {
 
     public void setPadrinho(Usuario padrinho) {
         this.padrinho = padrinho;
+    }
+
+    public Usuario getDoador() {
+        return doador;
+    }
+
+    public void setDoador(Usuario doador) {
+        this.doador = doador;
     }
 
     public String getDoadorNome() {

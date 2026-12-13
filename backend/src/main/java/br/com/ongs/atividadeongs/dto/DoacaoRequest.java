@@ -1,14 +1,13 @@
 package br.com.ongs.atividadeongs.dto;
 
-import br.com.ongs.atividadeongs.models.PerfilUsuario;
-
 import java.math.BigDecimal;
 
+/**
+ * Doação financeira. A identidade do doador vem do token JWT,
+ * nunca do corpo da requisição.
+ */
 public record DoacaoRequest(
         Long animalId,
-        PerfilUsuario perfil,
-        Long padrinhoId,
-        String doadorNome,
         BigDecimal valor
 ) {
 }

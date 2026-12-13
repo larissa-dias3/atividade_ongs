@@ -4,7 +4,13 @@ import br.com.ongs.atividadeongs.dto.DoacaoRequest;
 import br.com.ongs.atividadeongs.dto.DoacaoResponse;
 import br.com.ongs.atividadeongs.service.DoacaoService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.List;
@@ -20,15 +26,22 @@ public class DoacaoController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADM')")
     public ResponseEntity<List<DoacaoResponse>> listar() {
         return ResponseEntity.ok(doacaoService.listar());
     }
 
+    @GetMapping("/minhas")
+    public ResponseEntity<List<DoacaoResponse>> listarMinhas(Authentication authentication) {
+        return ResponseEntity.ok(doacaoService.listarMinhas(authentication.getName()));
+    }
+
     @PostMapping
     public ResponseEntity<DoacaoResponse> criar(
-            @RequestBody DoacaoRequest dados
+            @RequestBody DoacaoRequest dados,
+            Authentication authentication
     ) {
-        DoacaoResponse criada = doacaoService.criar(dados);
+        DoacaoResponse criada = doacaoService.criar(dados, authentication.getName());
 
         return ResponseEntity
                 .created(URI.create("/api/doacoes/" + criada.id()))

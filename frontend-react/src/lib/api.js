@@ -1,0 +1,227 @@
+import { CONFIG } from './config.js';
+import { mesmoId } from './ids.js';
+import { getToken, limparSessao } from './state.js';
+
+let onNaoAutorizado = null;
+
+export function registrarHandlerNaoAutorizado(handler) {
+  onNaoAutorizado = handler;
+}
+
+function extrairMensagemErro(corpo, fallback) {
+  if (!corpo || typeof corpo !== 'object') return fallback;
+  if (corpo.campos && typeof corpo.campos === 'object') {
+    const detalhes = Object.values(corpo.campos).filter(Boolean);
+    if (detalhes.length > 0) return detalhes.join(' ');
+  }
+  return corpo.mensagem || corpo.message || corpo.detail || fallback;
+}
+
+async function http(caminho, opcoes = {}) {
+  const { ignorar401 = false, headers: headersCustom = {}, ...resto } = opcoes;
+  const headers = { ...headersCustom };
+
+  if (resto.body !== undefined && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const token = getToken();
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const resposta = await fetch(`${CONFIG.BASE_URL}${caminho}`, {
+    ...resto,
+    headers
+  });
+
+  if (!resposta.ok) {
+    let mensagem = `Erro ${resposta.status} ao chamar ${caminho}.`;
+    try {
+      const corpo = await resposta.json();
+      mensagem = extrairMensagemErro(corpo, mensagem);
+    } catch {
+      /* resposta sem corpo JSON */
+    }
+
+    if (resposta.status === 401 && !ignorar401) {
+      limparSessao();
+      if (typeof onNaoAutorizado === 'function') {
+        onNaoAutorizado();
+      }
+    }
+
+    const erro = new Error(mensagem);
+    erro.status = resposta.status;
+    throw erro;
+  }
+
+  if (resposta.status === 204) return null;
+  return resposta.json();
+}
+
+/* ===== Autenticação ===== */
+
+export async function login(email, senha) {
+  return http('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, senha }),
+    ignorar401: true
+  });
+}
+
+export async function registrar({ nome, email, senha, telefone }) {
+  return http('/auth/registrar', {
+    method: 'POST',
+    body: JSON.stringify({
+      nome,
+      email,
+      senha,
+      telefone: telefone || null
+    }),
+    ignorar401: true
+  });
+}
+
+export async function me() {
+  return http('/auth/me');
+}
+
+export async function logout() {
+  return http('/auth/logout', { method: 'POST', ignorar401: true });
+}
+
+/* ===== Usuários ===== */
+
+export async function listarUsuarios() {
+  return http('/usuarios/todos');
+}
+
+export async function atualizarMe({ nome, telefone }) {
+  return http('/usuarios/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ nome, telefone })
+  });
+}
+
+export async function alterarSenha({ senhaAtual, novaSenha }) {
+  return http('/usuarios/me/senha', {
+    method: 'PUT',
+    body: JSON.stringify({ senhaAtual, novaSenha })
+  });
+}
+
+/* ===== ONG ===== */
+
+export async function getOng() {
+  return http('/ong');
+}
+
+export async function atualizarOng(dados) {
+  return http('/ong', { method: 'PUT', body: JSON.stringify(dados) });
+}
+
+/* ===== Animais ===== */
+
+export async function listarAnimais(filtro = {}) {
+  let lista = await http('/animais');
+  if (filtro.status) {
+    lista = lista.filter((animal) => animal.status === filtro.status);
+  }
+  return lista;
+}
+
+export async function obterAnimal(id) {
+  return http(`/animais/${id}`);
+}
+
+export async function criarAnimal(dados) {
+  const payload = { ...dados, status: 'ATIVO' };
+  return http('/animais', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function atualizarAnimal(id, dados) {
+  return http(`/animais/${id}`, { method: 'PUT', body: JSON.stringify(dados) });
+}
+
+export async function inativarAnimal(id) {
+  return http(`/animais/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'INATIVO' })
+  });
+}
+
+export async function reativarAnimal(id) {
+  return http(`/animais/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'ATIVO' })
+  });
+}
+
+/* ===== Doações ===== */
+
+export async function listarDoacoes(filtro = {}) {
+  let doacoes = await http('/doacoes');
+  doacoes = [...doacoes].sort((a, b) => new Date(b.data) - new Date(a.data));
+  if (filtro.animalId != null) {
+    doacoes = doacoes.filter((d) => mesmoId(d.animalId, filtro.animalId));
+  }
+  if (filtro.padrinhoId != null) {
+    doacoes = doacoes.filter((d) => mesmoId(d.padrinhoId, filtro.padrinhoId));
+  }
+  return doacoes;
+}
+
+export async function listarMinhasDoacoes() {
+  const doacoes = await http('/doacoes/minhas');
+  return [...doacoes].sort((a, b) => new Date(b.data) - new Date(a.data));
+}
+
+export async function criarDoacao({ animalId, valor }) {
+  return http('/doacoes', {
+    method: 'POST',
+    body: JSON.stringify({ animalId, valor })
+  });
+}
+
+/* ===== Apadrinhamentos ===== */
+
+export async function listarAfilhados(padrinhoId) {
+  if (padrinhoId == null) return [];
+  const animais = await listarAnimais();
+  return animais.filter((animal) =>
+    (animal.padrinhoIds || []).some((id) => mesmoId(id, padrinhoId))
+  );
+}
+
+export async function apadrinharAnimal(animalId, padrinhoId) {
+  return http(`/animais/${animalId}/padrinhos`, {
+    method: 'POST',
+    body: JSON.stringify({ usuarioId: padrinhoId })
+  });
+}
+
+export async function desapadrinharAnimal(animalId, padrinhoId) {
+  return http(`/animais/${animalId}/padrinhos/${padrinhoId}`, { method: 'DELETE' });
+}
+
+export async function listarAssinaturas(padrinhoId) {
+  const afilhados = await listarAfilhados(padrinhoId);
+  return afilhados.map((animal) => ({
+    id: `ass-${animal.id}-${padrinhoId}`,
+    animalId: animal.id,
+    padrinhoId,
+    valor: Number(animal.mensalidadeSugerida ?? 0),
+    inicio: null,
+    status: 'ATIVA',
+    canceladoEm: null
+  }));
+}
+
+export async function iniciarApadrinhamento({ animalId, padrinhoId }) {
+  return apadrinharAnimal(animalId, padrinhoId);
+}
+
+export async function cancelarApadrinhamento(assinatura) {
+  return desapadrinharAnimal(assinatura.animalId, assinatura.padrinhoId);
+}
