@@ -13,4 +13,10 @@ public interface AnimalRepository extends JpaRepository<Animal, Long> {
     List<Animal> findByStatusOrderByNomeAsc(StatusAnimal status);
 
     List<Animal> findByNomeContainingIgnoreCase(String nome);
+
+    List<Animal> findAllByOrderByIdDesc();
+
+    List<Animal> findByOngIdOrderByIdDesc(Long ongId);
+
+    List<Animal> findByOngIsNull();
 }

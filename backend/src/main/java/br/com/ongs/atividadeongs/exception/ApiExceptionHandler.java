@@ -9,6 +9,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
@@ -87,6 +88,12 @@ public class ApiExceptionHandler {
                 "mensagem", "Dados inválidos.",
                 "campos", campos
         ));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> arquivoMuitoGrande(MaxUploadSizeExceededException e) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("mensagem", "A foto deve ter no máximo 2 MB."));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
