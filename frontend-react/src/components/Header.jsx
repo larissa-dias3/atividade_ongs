@@ -57,7 +57,7 @@ export default function Header() {
       <div className="wrap header-inner">
         <Link className="brand" to="/" onClick={irParaTopo}>
           <span className="brand-mark"><IconePata /></span>
-          <span>Central Pets</span>
+          <span>CentralPets</span>
         </Link>
         <div className="header-right">
           {naHome && (

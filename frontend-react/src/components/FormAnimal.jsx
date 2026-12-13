@@ -8,26 +8,58 @@ function especieInicial(valor) {
   if (ESPECIES.includes(valor)) return { escolha: valor, outra: '' };
   return { escolha: 'Outro', outra: valor };
 }
+function itensIniciais(inicial) {
+  const lista = (inicial?.itens || [])
+    .map((item) => (typeof item === 'string'
+      ? { nome: item, status: 'DISPONIVEL' }
+      : { nome: item.nome || '', status: item.status || 'DISPONIVEL' }));
+  return lista.length ? lista : [{ nome: '', status: 'DISPONIVEL' }];
+}
+
+const UNIDADES = { dias: ['dia', 'dias'], meses: ['mês', 'meses'], anos: ['ano', 'anos'] };
+
+function idadeInicial(texto) {
+  const partes = String(texto ?? '').trim().split(' ');
+  if (!/^[0-9]+$/.test(partes[0])) return { numero: '', unidade: 'anos' };
+  const u = (partes[1] || '').toLowerCase();
+  const unidade = u.startsWith('d') ? 'dias' : u.startsWith('m') ? 'meses' : 'anos';
+  return { numero: partes[0], unidade };
+}
 
 export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCancelar }) {
   const toast = useToast();
   const esp = especieInicial(inicial?.especie);
+  const idadeIni = idadeInicial(inicial?.idade);
   const [form, setForm] = useState({
     nome: inicial?.nome || '',
     especie: esp.escolha,
     outraEspecie: esp.outra,
     genero: inicial?.genero || '',
-    idade: inicial?.idade && inicial.idade !== 'Não informada' ? inicial.idade : '',
+    idadeNumero: idadeIni.numero,
+    idadeUnidade: idadeIni.unidade,
     meta: inicial?.meta ?? '',
     descricao: inicial?.descricao || '',
     necessidades: (inicial?.necessidades || []).join(', '),
     urgente: Boolean(inicial?.urgente)
   });
+  const [itens, setItens] = useState(() => itensIniciais(inicial));
   const [foto, setFoto] = useState(inicial?.foto || '');
   const [enviando, setEnviando] = useState(false);
 
   const mudar = (campo) => (evento) =>
     setForm((atual) => ({ ...atual, [campo]: evento.target.value }));
+
+  function mudarItem(indice, nome) {
+    setItens((atual) => atual.map((item, posicao) => (posicao === indice ? { ...item, nome } : item)));
+  }
+
+  function adicionarItem() {
+    setItens((atual) => [...atual, { nome: '', status: 'DISPONIVEL' }]);
+  }
+
+  function removerItem(indice) {
+    setItens((atual) => atual.filter((_, posicao) => posicao !== indice));
+  }
 
   async function escolherFoto(evento) {
     const arquivo = evento.target.files?.[0];
@@ -52,13 +84,19 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
         nome: form.nome.trim(),
         especie,
         genero: form.genero,
-        idade: form.idade.trim() || 'Não informada',
+        idade: form.idadeNumero
+          ? form.idadeNumero + ' ' + UNIDADES[form.idadeUnidade][Number(form.idadeNumero) === 1 ? 0 : 1]
+          : 'Não informada',
         descricao: form.descricao.trim(),
         meta: Number(form.meta),
         necessidades: form.necessidades
           .split(',')
           .map((item) => item.trim())
           .filter(Boolean),
+        // TODO (back-end): salvar os itens do animal. O front envia { nome, status } para cada item.
+        itens: itens
+          .map((item) => ({ nome: item.nome.trim(), status: item.status }))
+          .filter((item) => item.nome),
         urgente: form.urgente,
         ...(foto ? { foto } : {})
       });
@@ -95,7 +133,14 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
       </label>
       <label className="field">
         <span>Idade</span>
-        <input maxLength={30} placeholder="Ex.: 3 anos" value={form.idade} onChange={mudar('idade')} />
+        <div className="idade-campo">
+          <input type="number" min="0" max="999" placeholder="Ex.: 3" value={form.idadeNumero} onChange={mudar('idadeNumero')} />
+          <select value={form.idadeUnidade} onChange={mudar('idadeUnidade')}>
+            <option value="dias">Dias</option>
+            <option value="meses">Meses</option>
+            <option value="anos">Anos</option>
+          </select>
+        </div>
       </label>
       <label className="field">
         <span>Meta de arrecadação (R$)</span>
@@ -109,6 +154,34 @@ export default function FormAnimal({ inicial = null, textoBotao, onSalvar, onCan
         <span>Necessidades (separadas por vírgula)</span>
         <input placeholder="Ração, consultas, castração" value={form.necessidades} onChange={mudar('necessidades')} />
       </label>
+
+      <div className="field full">
+        <span>Itens para doação (o doador escolhe o que quer levar)</span>
+        <div className="itens-editor">
+          {itens.map((item, indice) => (
+            <div className="item-linha" key={indice}>
+              <input
+                maxLength={80}
+                placeholder="Ex.: Ração 10 kg"
+                value={item.nome}
+                onChange={(evento) => mudarItem(indice, evento.target.value)}
+              />
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="Remover item"
+                onClick={() => removerItem(indice)}
+              >
+                &times;
+              </button>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-ghost btn-sm btn-adicionar-item" type="button" onClick={adicionarItem}>
+          + Adicionar item
+        </button>
+      </div>
+
       <label className="filtro-check full">
         <input
           type="checkbox"

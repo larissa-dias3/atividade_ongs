@@ -57,7 +57,7 @@ export default function App() {
           </Routes>
         </main>
         <footer className="site-footer wrap">
-          Central Pets — plataforma de apoio a ONGs e protetores de animais.
+          CentralPets — plataforma de apoio a ONGs e protetores de animais.
         </footer>
       </ToastProvider>
     </AuthProvider>

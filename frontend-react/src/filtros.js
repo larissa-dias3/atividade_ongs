@@ -61,5 +61,5 @@ export function filtrarEOrdenar(
   }
   if (ordem === 'recentes') return [...filtrada].sort(porData(-1));
   if (ordem === 'antigos') return [...filtrada].sort(porData(1));
-  return filtrada;
+  return [...filtrada].sort((a, b) => Number(Boolean(b.urgente)) - Number(Boolean(a.urgente)));
 }

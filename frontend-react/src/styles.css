@@ -879,7 +879,7 @@ body.modal-aberto {
   text-align: center;
   border-top: 1px solid var(--line);
 }
-/* ===== Central Pets: formato pílula e novos cards ===== */
+/* ===== CentralPets: formato pílula e novos cards ===== */
 
 /* Botões */
 .btn {
@@ -970,7 +970,7 @@ body.modal-aberto {
 .progress > span {
   background: linear-gradient(90deg, var(--primary-dark), var(--primary));
 }
-/* ===== Cabeçalho Central Pets ===== */
+/* ===== Cabeçalho CentralPets ===== */
 .brand {
   font-size: 1.3rem;
   font-weight: 800;
@@ -1534,6 +1534,7 @@ body.modal-aberto {
 }
 .form-actions.full {
   justify-content: flex-end;
+ HEAD
 }
 .animal-card .badge-urgente {
   background: #d92d20;
@@ -1607,4 +1608,139 @@ body.modal-aberto {
   padding-left: 1.2rem;
   display: grid;
   gap: 0.5rem;
+}
+  
+
+/* ===== Card do animal: descrição em 3 linhas e necessidades ===== */
+.animal-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.animal-needs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.animal-needs-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.chips-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chip-need {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.chip-more {
+  background: #eef2f0;
+  color: var(--muted);
+}
+
+/* ===== Lista de itens para o doador escolher ===== */
+.itens-lista {
+  list-style: none;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.item-opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.item-opcao:hover {
+  border-color: var(--primary);
+}
+
+.item-opcao:has(input:checked) {
+  background: var(--primary-soft);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
+}
+
+.item-opcao input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--primary-dark);
+}
+
+/* ===== Campo de itens no painel da ONG ===== */
+.itens-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.item-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-linha input {
+  flex: 1;
+}
+
+.field > .btn-adicionar-item {
+  align-self: flex-start;
+}
+.idade-campo { display: flex; gap: 0.5rem; }
+.idade-campo input { flex: 1; min-width: 0; }
+
+.atualizacoes { margin-top: 2rem; }
+.atualizacoes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.atualizacao-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+.atualizacao-card h3 { margin: 0.4rem 0 0; }
+.atualizacao-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.atualizacao-selo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: #e6f2ec;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
 }

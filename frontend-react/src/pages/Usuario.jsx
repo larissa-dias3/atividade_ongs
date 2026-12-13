@@ -6,6 +6,7 @@ import AnimalCard from '../components/AnimalCard.jsx';
 import DetalhesAnimal from '../components/DetalhesAnimal.jsx';
 import DoacaoModal from '../components/DoacaoModal.jsx';
 import Modal from '../components/Modal.jsx';
+import ItensModal from '../components/ItensModal.jsx';
 import { fmtData, fmtMoeda } from '../utils.js';
 import { especiesAnunciadas, filtrarEOrdenar } from '../filtros.js';
 
@@ -44,6 +45,7 @@ export default function Usuario() {
   const [buscandoOng, setBuscandoOng] = useState(false);
   const [detalhes, setDetalhes] = useState(null);
   const [doando, setDoando] = useState(null);
+  const [escolhendoItens, setEscolhendoItens] = useState(null);
 
   const carregar = useCallback(async () => {
     const [ong, todos, doacoes] = await Promise.all([
@@ -204,6 +206,9 @@ export default function Usuario() {
                   <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDetalhes(animal)}>
                     Ver detalhes
                   </button>
+                                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setEscolhendoItens(animal)}>
+                    Ver itens
+                  </button>
                   <button className="btn btn-primary btn-sm" type="button" onClick={() => setDoando(animal)}>
                     Doar para {animal.nome}
                   </button>
@@ -316,7 +321,13 @@ export default function Usuario() {
           }}
         />
       )}
-
+            {escolhendoItens && (
+        <ItensModal
+          animal={escolhendoItens}
+          ong={ong}
+          onFechar={() => setEscolhendoItens(null)}
+        />
+      )}
       {doando && (
         <DoacaoModal
           animal={doando}
