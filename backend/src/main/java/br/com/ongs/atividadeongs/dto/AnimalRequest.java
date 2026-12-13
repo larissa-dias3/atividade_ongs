@@ -8,10 +8,14 @@ import java.util.List;
 public record AnimalRequest(
         String nome,
         String especie,
+        String genero,
         String idade,
         String descricao,
         BigDecimal meta,
         List<String> necessidades,
+        List<ItemAnimalRequest> itens,
+        Boolean urgente,
         BigDecimal mensalidadeSugerida,
-        StatusAnimal status) {
+        StatusAnimal status
+) {
 }

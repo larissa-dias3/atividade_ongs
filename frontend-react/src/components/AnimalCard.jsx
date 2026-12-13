@@ -30,8 +30,8 @@ export default function AnimalCard({ animal, children }) {
   return (
     <article className="card animal-card">
       <div className="animal-photo">
-        {animal.foto
-          ? <img src={srcFoto(animal.foto)} alt={'Foto de ' + animal.nome} loading="lazy" />
+        {(animal.fotoUrl || animal.foto)
+          ? <img src={srcFoto(animal.fotoUrl || animal.foto)} alt={'Foto de ' + animal.nome} loading="lazy" />
           : <IconePata />}
         {animal.urgente && <span className="badge badge-urgente">Urgente</span>}
       </div>

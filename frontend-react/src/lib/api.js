@@ -21,7 +21,7 @@ async function http(caminho, opcoes = {}) {
   const { ignorar401 = false, headers: headersCustom = {}, ...resto } = opcoes;
   const headers = { ...headersCustom };
 
-  if (resto.body !== undefined && !headers['Content-Type']) {
+  if (resto.body !== undefined && !(resto.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -150,6 +150,10 @@ export async function listarAnimais(filtro = {}) {
   return lista;
 }
 
+export async function listarMeusAnimais() {
+  return http('/animais/meus');
+}
+
 export async function obterAnimal(id) {
   return http(`/animais/${id}`);
 }
@@ -161,6 +165,37 @@ export async function criarAnimal(dados) {
 
 export async function atualizarAnimal(id, dados) {
   return http(`/animais/${id}`, { method: 'PUT', body: JSON.stringify(dados) });
+}
+
+export async function uploadFotoAnimal(animalId, arquivo) {
+  const formData = new FormData();
+  formData.append('arquivo', arquivo);
+  return http(`/animais/${animalId}/foto`, {
+    method: 'POST',
+    body: formData
+  });
+}
+
+export async function removerFotoAnimal(animalId) {
+  return http(`/animais/${animalId}/foto`, { method: 'DELETE' });
+}
+
+export async function doarItens(animalId, itemIds) {
+  return http(`/animais/${animalId}/itens/doar`, {
+    method: 'POST',
+    body: JSON.stringify({ itemIds })
+  });
+}
+
+export async function adicionarAtualizacao(animalId, texto) {
+  return http(`/animais/${animalId}/atualizacoes`, {
+    method: 'POST',
+    body: JSON.stringify({ texto })
+  });
+}
+
+export async function removerAtualizacao(animalId, atualizacaoId) {
+  return http(`/animais/${animalId}/atualizacoes/${atualizacaoId}`, { method: 'DELETE' });
 }
 
 export async function inativarAnimal(id) {

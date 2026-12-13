@@ -114,8 +114,8 @@ export default function AbaApadrinhamentos() {
                     <td>
                       <div className="assin-animal">
                         <span className="assin-foto">
-                          {item.animal?.foto
-                            ? <img src={srcFoto(item.animal.foto)} alt="" />
+                          {(item.animal?.fotoUrl || item.animal?.foto)
+                            ? <img src={srcFoto(item.animal.fotoUrl || item.animal.foto)} alt="" />
                             : <IconePata />}
                         </span>
                         <span>{item.animal?.nome || 'Animal removido'}</span>

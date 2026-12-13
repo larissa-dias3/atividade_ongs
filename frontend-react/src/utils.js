@@ -1,3 +1,5 @@
+import { CONFIG } from './lib/config.js';
+
 export function fmtMoeda(valor) {
   return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
@@ -10,14 +12,20 @@ export function fmtData(valor) {
   return data.toLocaleDateString('pt-BR');
 }
 
-// Aceita caminho de arquivo (img/animais/mel.jpg), endereço completo ou foto enviada no formulário.
-export function srcFoto(foto) {
-  if (!foto) return '';
-  return /^(data:|https?:|\/)/.test(foto) ? foto : `/${foto}`;
+function origemApi() {
+  return CONFIG.BASE_URL.replace(/\/api\/?$/, '');
 }
 
-// Lê a foto escolhida e a reduz (máx. 800 px) para caber no armazenamento do navegador.
-export function lerFoto(arquivo, larguraMax = 800) {
+// Resolve caminhos /api/... contra a origem do back-end, ou mantém URLs absolutas/blob/data.
+export function srcFoto(foto) {
+  if (!foto) return '';
+  if (/^(blob:|data:|https?:)/.test(foto)) return foto;
+  if (foto.startsWith('/api/')) return `${origemApi()}${foto}`;
+  return foto.startsWith('/') ? foto : `/${foto}`;
+}
+
+// Redimensiona a foto escolhida (máx. 800 px) e devolve um File JPEG leve para upload multipart.
+export function prepararArquivoFoto(arquivo, larguraMax = 800) {
   return new Promise((resolve, reject) => {
     if (!arquivo) {
       resolve(null);
@@ -27,21 +35,32 @@ export function lerFoto(arquivo, larguraMax = 800) {
       reject(new Error('Escolha um arquivo de imagem.'));
       return;
     }
-    const leitor = new FileReader();
-    leitor.onerror = () => reject(new Error('Não foi possível ler a foto.'));
-    leitor.onload = () => {
-      const imagem = new Image();
-      imagem.onerror = () => reject(new Error('Não foi possível abrir a foto.'));
-      imagem.onload = () => {
-        const escala = Math.min(1, larguraMax / imagem.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(imagem.width * escala);
-        canvas.height = Math.round(imagem.height * escala);
-        canvas.getContext('2d').drawImage(imagem, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
-      };
-      imagem.src = leitor.result;
+    const url = URL.createObjectURL(arquivo);
+    const imagem = new Image();
+    imagem.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Não foi possível abrir a foto.'));
     };
-    leitor.readAsDataURL(arquivo);
+    imagem.onload = () => {
+      URL.revokeObjectURL(url);
+      const escala = Math.min(1, larguraMax / imagem.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(imagem.width * escala);
+      canvas.height = Math.round(imagem.height * escala);
+      canvas.getContext('2d').drawImage(imagem, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Não foi possível processar a foto.'));
+            return;
+          }
+          const nomeBase = (arquivo.name || 'foto').replace(/\.[^.]+$/, '');
+          resolve(new File([blob], `${nomeBase}.jpg`, { type: 'image/jpeg' }));
+        },
+        'image/jpeg',
+        0.82
+      );
+    };
+    imagem.src = url;
   });
 }

@@ -12,17 +12,21 @@ function textoAtualizacao(item) {
 export default function DetalhesAnimal({ animal, ong, onFechar, onDoar }) {
   const necessidades = animal.necessidades || [];
   const atualizacoes = Array.isArray(animal.atualizacoes) ? animal.atualizacoes : [];
+  const foto = animal.fotoUrl || animal.foto;
+  const ongNome = animal.ongNome || ong?.nome;
+  const ongTelefone = animal.ongTelefone || ong?.telefone;
+  const ongEndereco = animal.ongEndereco || ong?.endereco;
 
   return (
     <Modal titulo={animal.nome} onFechar={onFechar}>
       <div className="detalhe-foto">
-        {animal.foto
-        ? <img src={srcFoto(animal.foto)} alt={'Foto de ' + animal.nome} />
+        {foto
+          ? <img src={srcFoto(foto)} alt={'Foto de ' + animal.nome} />
           : <IconePata />}
       </div>
 
       <p className="muted">
-        {animal.especie} · {animal.idade}
+        {[animal.especie, animal.genero, animal.idade].filter(Boolean).join(' · ')}
         {animal.publicadoEm ? ` · Publicado em ${fmtData(animal.publicadoEm)}` : ''}
       </p>
       {animal.urgente && <span className="badge badge-urgente">Caso urgente</span>}
@@ -44,9 +48,9 @@ export default function DetalhesAnimal({ animal, ong, onFechar, onDoar }) {
 
       <div className="detalhe-bloco">
         <h4>Quem cuida</h4>
-        <p>{animal.ongNome || ong.nome}</p>
-        {ong.telefone && <p>Tel: {ong.telefone}</p>}
-        {ong.endereco && <p>{ong.endereco}</p>}
+        {ongNome && <p>{ongNome}</p>}
+        {ongTelefone && <p>Tel: {ongTelefone}</p>}
+        {ongEndereco && <p>{ongEndereco}</p>}
       </div>
 
       <div className="detalhe-bloco">
@@ -54,7 +58,7 @@ export default function DetalhesAnimal({ animal, ong, onFechar, onDoar }) {
         {atualizacoes.length > 0 ? (
           <ul>
             {atualizacoes.map((item, indice) => (
-              <li key={indice}>{textoAtualizacao(item)}</li>
+              <li key={item.id ?? indice}>{textoAtualizacao(item)}</li>
             ))}
           </ul>
         ) : (

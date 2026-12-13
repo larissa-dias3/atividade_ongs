@@ -1,9 +1,11 @@
 package br.com.ongs.atividadeongs.config;
 
+import br.com.ongs.atividadeongs.models.Animal;
 import br.com.ongs.atividadeongs.models.Ong;
 import br.com.ongs.atividadeongs.models.PerfilUsuario;
 import br.com.ongs.atividadeongs.models.TipoChavePix;
 import br.com.ongs.atividadeongs.models.Usuario;
+import br.com.ongs.atividadeongs.repository.AnimalRepository;
 import br.com.ongs.atividadeongs.repository.OngRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
 import org.slf4j.Logger;
@@ -29,6 +31,7 @@ public class DataInitializer implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
     private final OngRepository ongRepository;
+    private final AnimalRepository animalRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminEmail;
@@ -38,6 +41,7 @@ public class DataInitializer implements CommandLineRunner {
 
     public DataInitializer(
             OngRepository ongRepository,
+            AnimalRepository animalRepository,
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             @Value("${app.seed.admin.email}") String adminEmail,
@@ -46,6 +50,7 @@ public class DataInitializer implements CommandLineRunner {
             @Value("${app.seed.padrinho.senha}") String padrinhoSenha
     ) {
         this.ongRepository = ongRepository;
+        this.animalRepository = animalRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminEmail = normalizarEmail(adminEmail);
@@ -58,7 +63,8 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         Usuario admin = criarAdminPadraoSeNecessario();
-        criarOuVincularOngPadrao(admin);
+        Ong ongPadrao = criarOuVincularOngPadrao(admin);
+        vincularAnimaisSemOng(ongPadrao);
         criarPadrinhoPadraoSeNecessario();
     }
 
@@ -80,17 +86,17 @@ public class DataInitializer implements CommandLineRunner {
         return salvo;
     }
 
-    private void criarOuVincularOngPadrao(Usuario admin) {
+    private Ong criarOuVincularOngPadrao(Usuario admin) {
         Optional<Ong> existente = ongRepository.findFirstByOrderByIdAsc();
         if (existente.isPresent()) {
             Ong ong = existente.get();
             if (ong.getResponsavel() == null && admin != null
                     && ongRepository.findByResponsavelId(admin.getId()).isEmpty()) {
                 ong.setResponsavel(admin);
-                ongRepository.save(ong);
+                ong = ongRepository.save(ong);
                 log.info("ONG padrão vinculada ao administrador: {}", adminEmail);
             }
-            return;
+            return ong;
         }
 
         Ong ong = new Ong();
@@ -105,9 +111,25 @@ public class DataInitializer implements CommandLineRunner {
         ong.setNumero("120");
         ong.setCidade("São Paulo");
         ong.setUf("SP");
-        ongRepository.save(ong);
+        Ong salva = ongRepository.save(ong);
 
         log.info("ONG padrão criada para o MVP.");
+        return salva;
+    }
+
+    private void vincularAnimaisSemOng(Ong ongPadrao) {
+        if (ongPadrao == null) {
+            return;
+        }
+        var orfaos = animalRepository.findByOngIsNull();
+        if (orfaos.isEmpty()) {
+            return;
+        }
+        for (Animal animal : orfaos) {
+            animal.setOng(ongPadrao);
+        }
+        animalRepository.saveAll(orfaos);
+        log.info("{} animal(is) legado(s) vinculado(s) à ONG padrão.", orfaos.size());
     }
 
     private void criarPadrinhoPadraoSeNecessario() {

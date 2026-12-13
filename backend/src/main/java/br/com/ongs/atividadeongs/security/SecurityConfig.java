@@ -62,14 +62,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/registrar", "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/**").authenticated()
 
-                        // Leitura pública
+                        // Leitura pública (rotas autenticadas específicas vêm antes de /api/animais/*)
                         .requestMatchers("/api/status").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/ong", "/api/animais", "/api/animais/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/animais/meus").hasAnyRole("ADM", "PROTETOR")
+                        .requestMatchers(HttpMethod.GET, "/api/ong", "/api/animais", "/api/animais/*", "/api/animais/*/foto").permitAll()
                         .requestMatchers("/", "/index.html", "/assets/**", "/css/**", "/js/**",
                                 "/data/**", "/favicon.ico", "/uploads/**").permitAll()
 
                         // Administração global
                         .requestMatchers("/api/usuarios/todos").hasRole("ADM")
+
+                        // Ações de usuário autenticado em animais (itens físicos e apadrinhamentos)
+                        .requestMatchers(HttpMethod.POST, "/api/animais/*/itens/doar").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/animais/*/padrinhos").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/animais/*/padrinhos/*").authenticated()
 
                         // Gestão da ONG / Protetor
                         .requestMatchers(HttpMethod.GET, "/api/ong/minha").hasAnyRole("ADM", "PROTETOR")
