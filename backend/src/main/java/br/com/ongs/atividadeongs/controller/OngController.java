@@ -4,10 +4,13 @@ import br.com.ongs.atividadeongs.dto.EnderecoDto;
 import br.com.ongs.atividadeongs.dto.OngRequest;
 import br.com.ongs.atividadeongs.dto.OngResponse;
 import br.com.ongs.atividadeongs.exception.CredenciaisInvalidasException;
+import br.com.ongs.atividadeongs.exception.RecursoNaoEncontradoException;
 import br.com.ongs.atividadeongs.models.Ong;
 import br.com.ongs.atividadeongs.models.PerfilUsuario;
+import br.com.ongs.atividadeongs.models.StatusAnimal;
 import br.com.ongs.atividadeongs.models.TipoChavePix;
 import br.com.ongs.atividadeongs.models.Usuario;
+import br.com.ongs.atividadeongs.repository.AnimalRepository;
 import br.com.ongs.atividadeongs.repository.OngRepository;
 import br.com.ongs.atividadeongs.repository.UsuarioRepository;
 import jakarta.validation.Valid;
@@ -15,46 +18,70 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/api/ong")
+@RequestMapping("/api")
 public class OngController {
 
     private final OngRepository ongRepository;
     private final UsuarioRepository usuarioRepository;
+    private final AnimalRepository animalRepository;
 
-    public OngController(OngRepository ongRepository, UsuarioRepository usuarioRepository) {
+    public OngController(
+            OngRepository ongRepository,
+            UsuarioRepository usuarioRepository,
+            AnimalRepository animalRepository
+    ) {
         this.ongRepository = ongRepository;
         this.usuarioRepository = usuarioRepository;
+        this.animalRepository = animalRepository;
     }
 
-    @GetMapping
+    @GetMapping("/ongs")
+    public ResponseEntity<List<OngResponse>> listarTodas() {
+        List<OngResponse> lista = ongRepository.findAllByOrderByNomeAsc()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/ongs/{id}")
+    public ResponseEntity<OngResponse> obterPorId(@PathVariable Long id) {
+        Ong ong = ongRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("ONG não encontrada."));
+        return ResponseEntity.ok(toResponse(ong));
+    }
+
+    @GetMapping("/ong")
     public ResponseEntity<OngResponse> obter() {
         return ResponseEntity.ok(
                 ongRepository.findFirstByOrderByIdAsc()
-                        .map(OngResponse::from)
+                        .map(this::toResponse)
                         .orElseGet(OngResponse::vazio)
         );
     }
 
-    @GetMapping("/minha")
+    @GetMapping("/ong/minha")
     @PreAuthorize("hasAnyRole('ADM', 'PROTETOR')")
     public ResponseEntity<OngResponse> obterMinha(Authentication authentication) {
         Usuario usuario = buscarUsuario(authentication.getName());
         return ResponseEntity.ok(
                 buscarOngDoUsuario(usuario)
-                        .map(OngResponse::from)
+                        .map(this::toResponse)
                         .orElseGet(OngResponse::vazio)
         );
     }
 
-    @PutMapping
+    @PutMapping("/ong")
     @PreAuthorize("hasAnyRole('ADM', 'PROTETOR')")
     public ResponseEntity<OngResponse> atualizar(
             @Valid @RequestBody OngRequest dados,
@@ -83,6 +110,10 @@ public class OngController {
         }
         if (dados.descricao() != null) {
             ong.setDescricao(dados.descricao().trim());
+        }
+        if (dados.historia() != null) {
+            String historiaLimpa = dados.historia().trim();
+            ong.setHistoria(historiaLimpa.isEmpty() ? null : historiaLimpa);
         }
         if (dados.telefone() != null) {
             ong.setTelefone(dados.telefone().trim());
@@ -113,7 +144,13 @@ public class OngController {
         }
 
         Ong salva = ongRepository.save(ong);
-        return ResponseEntity.ok(OngResponse.from(salva));
+        return ResponseEntity.ok(toResponse(salva));
+    }
+
+    private OngResponse toResponse(Ong ong) {
+        long ativos = animalRepository.countByOngIdAndStatus(ong.getId(), StatusAnimal.ATIVO);
+        long total = animalRepository.countByOngId(ong.getId());
+        return OngResponse.from(ong, ativos, total);
     }
 
     private Optional<Ong> buscarOngDoUsuario(Usuario usuario) {

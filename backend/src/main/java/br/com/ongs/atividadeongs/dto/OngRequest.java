@@ -15,6 +15,9 @@ public record OngRequest(
         @Size(max = 4000, message = "A descrição deve ter até 4000 caracteres.")
         String descricao,
 
+        @Size(max = 8000, message = "A história de vida deve ter até 8000 caracteres.")
+        String historia,
+
         @Size(max = 160, message = "A chave PIX deve ter até 160 caracteres.")
         String chavePix,
 

@@ -66,7 +66,8 @@ public class SecurityConfig {
                         // Leitura pública (rotas autenticadas específicas vêm antes de /api/animais/*)
                         .requestMatchers("/api/status").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/animais/meus").hasAnyRole("ADM", "PROTETOR")
-                        .requestMatchers(HttpMethod.GET, "/api/ong", "/api/animais", "/api/animais/*", "/api/animais/*/foto").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/ong", "/api/ongs", "/api/ongs/*",
+                                "/api/animais", "/api/animais/*", "/api/animais/*/foto").permitAll()
                         .requestMatchers("/", "/index.html", "/assets/**", "/css/**", "/js/**",
                                 "/data/**", "/favicon.ico", "/uploads/**").permitAll()
 

@@ -19,4 +19,8 @@ public interface AnimalRepository extends JpaRepository<Animal, Long> {
     List<Animal> findByOngIdOrderByIdDesc(Long ongId);
 
     List<Animal> findByOngIsNull();
+
+    long countByOngId(Long ongId);
+
+    long countByOngIdAndStatus(Long ongId, StatusAnimal status);
 }
