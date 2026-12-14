@@ -24,7 +24,7 @@ function badgeStatus(status) {
 export default function TabelaDoacoes({ doacoes, mapaAnimais = null }) {
   return (
     <div className="card table-wrap">
-      <table className="table">
+      <table className="table table-responsive">
         <thead>
           <tr>
             <th>Data</th>
@@ -42,14 +42,16 @@ export default function TabelaDoacoes({ doacoes, mapaAnimais = null }) {
             const st = badgeStatus(doacao.status);
             return (
               <tr key={doacao.id}>
-                <td>{fmtData(doacao.data)}</td>
-                <td>{doacao.id}</td>
-                {mapaAnimais && <td>{mapaAnimais.get(String(doacao.animalId)) || '—'}</td>}
-                <td>{doacao.doadorNome || 'Anônimo'}</td>
-                <td>{modalidade(doacao)}</td>
-                <td>{forma(doacao)}</td>
-                <td className="valor">{fmtMoeda(doacao.valor)}</td>
-                <td>
+                <td data-label="Data">{fmtData(doacao.data)}</td>
+                <td data-label="Código">#{doacao.id}</td>
+                {mapaAnimais && (
+                  <td data-label="Animal">{mapaAnimais.get(String(doacao.animalId)) || '—'}</td>
+                )}
+                <td data-label="Doador">{doacao.doadorNome || 'Anônimo'}</td>
+                <td data-label="Modalidade">{modalidade(doacao)}</td>
+                <td data-label="Forma">{forma(doacao)}</td>
+                <td data-label="Valor" className="valor">{fmtMoeda(doacao.valor)}</td>
+                <td data-label="Status">
                   <span className={`badge ${st.classe}`}>{st.texto}</span>
                 </td>
               </tr>
