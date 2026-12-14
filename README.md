@@ -9,7 +9,7 @@ Plataforma full stack de apoio a **ONGs e protetores de animais**, desenvolvida 
 Monorepo com duas aplicações desacopladas comunicando via **API REST JSON** protegida por **JWT**:
 
 - **`backend/`** — Java 21, Spring Boot 4.1.2, Spring Security + JJWT, BCrypt, Spring Data JPA / Hibernate 7, **PostgreSQL 18** e integração de pagamentos com **Asaas API v3** (ou modo `simulado` local).
-- **`frontend-react/`** — React 19, React Router 7, Vite 8, Oxlint e preenchimento automático de endereço via **ViaCEP** (100% integrado à API, sem dados mockados).
+- **`react/`** — React 19, React Router 7, Vite 8, Oxlint e preenchimento automático de endereço via **ViaCEP** (100% integrado à API, sem dados mockados).
 
 ---
 
@@ -51,7 +51,7 @@ atividade_ongs/
 │       │   └── service/      # Regras de negócio e isolamento Multi-ONG
 │       ├── main/resources/   # application.properties e application-prod.properties
 │       └── test/             # Testes de integração (MockMvc + PostgreSQL)
-└── frontend-react/
+└── react/
     ├── Dockerfile, nginx.conf.template, .dockerignore, index.html, package.json, vite.config.js
     ├── public/               # favicon e assets estáticos
     └── src/
@@ -144,7 +144,7 @@ API disponível em **http://localhost:8080** (`http://localhost:8080/api/status`
 
 ### 2. Subir o Front-end (Terminal 2)
 ```powershell
-cd frontend-react
+cd react
 npm.cmd install
 npm.cmd run dev
 ```
@@ -184,7 +184,7 @@ Executa os 6 testes integrados (`AuthMultiOngIntegrationTest`, `AnimalFotoItemAt
 
 ### Front-end (lint e build)
 ```powershell
-cd frontend-react
+cd react
 npm.cmd run lint
 npm.cmd run build
 ```
