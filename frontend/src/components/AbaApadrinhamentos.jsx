@@ -119,7 +119,7 @@ export default function AbaApadrinhamentos() {
 
       {ordenados.length > 0 ? (
         <div className="card table-wrap">
-          <table className="table">
+          <table className="table table-responsive">
             <thead>
               <tr>
                 <th>Animal</th>
@@ -138,7 +138,7 @@ export default function AbaApadrinhamentos() {
 
                 return (
                   <tr key={item.id}>
-                    <td>
+                    <td data-label="Animal" className="td-destaque">
                       <div className="assin-animal">
                         <span className="assin-foto">
                           {(item.animal?.fotoUrl || item.animal?.foto)
@@ -148,10 +148,14 @@ export default function AbaApadrinhamentos() {
                         <span>{item.animal?.nome || 'Animal removido'}</span>
                       </div>
                     </td>
-                    <td className="valor">{fmtMoeda(item.valor)}</td>
-                    <td>{ativa ? proximaCobranca(item.inicio).toLocaleDateString('pt-BR') : '—'}</td>
-                    <td><span className={`badge ${estado.classe}`}>{estado.rotulo}</span></td>
-                    <td style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <td data-label="Valor mensal" className="valor">{fmtMoeda(item.valor)}</td>
+                    <td data-label="Próxima cobrança">
+                      {ativa ? proximaCobranca(item.inicio).toLocaleDateString('pt-BR') : '—'}
+                    </td>
+                    <td data-label="Situação">
+                      <span className={`badge ${estado.classe}`}>{estado.rotulo}</span>
+                    </td>
+                    <td data-label="Ações" className="td-acoes">
                       {pendente && rotaInterna && (
                         <Link className="btn btn-sm btn-primary" to={rotaInterna}>
                           Finalizar pagamento
@@ -186,6 +190,7 @@ export default function AbaApadrinhamentos() {
                           Cancelar apadrinhamento
                         </button>
                       )}
+                      {!ativa && !pendente && '—'}
                     </td>
                   </tr>
                 );

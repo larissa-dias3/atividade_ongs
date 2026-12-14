@@ -9,7 +9,7 @@ Plataforma full stack de apoio a **ONGs e protetores de animais**, desenvolvida 
 Monorepo com duas aplicações desacopladas comunicando via **API REST JSON** protegida por **JWT**:
 
 - **`backend/`** — Java 21, Spring Boot 4.1.2, Spring Security + JJWT, BCrypt, Spring Data JPA / Hibernate 7, **PostgreSQL 18** e integração de pagamentos com **Asaas API v3** (ou modo `simulado` local).
-- **`frontend-react/`** — React 19, React Router 7, Vite 8, Oxlint e preenchimento automático de endereço via **ViaCEP** (100% integrado à API, sem dados mockados).
+- **`frontend/`** — React 19, React Router 7, Vite 8, Oxlint e preenchimento automático de endereço via **ViaCEP** (100% integrado à API, sem dados mockados).
 
 ---
 
@@ -34,8 +34,10 @@ Monorepo com duas aplicações desacopladas comunicando via **API REST JSON** pr
 
 ```text
 atividade_ongs/
+├── docker-compose.yml        # Orquestra PostgreSQL, Back-end e Front-end (Nginx)
+├── .env.example              # Modelo de variáveis para o Docker Compose
 ├── backend/
-│   ├── pom.xml, mvnw, mvnw.cmd
+│   ├── Dockerfile, .dockerignore, pom.xml, mvnw, mvnw.cmd
 │   └── src/
 │       ├── main/java/br/com/ongs/atividadeongs/
 │       │   ├── config/       # CORS, seed inicial, saneamento de espécies e constraints PostgreSQL
@@ -49,8 +51,8 @@ atividade_ongs/
 │       │   └── service/      # Regras de negócio e isolamento Multi-ONG
 │       ├── main/resources/   # application.properties e application-prod.properties
 │       └── test/             # Testes de integração (MockMvc + PostgreSQL)
-└── frontend-react/
-    ├── index.html, package.json, vite.config.js
+└── frontend/
+    ├── Dockerfile, nginx.conf.template, .dockerignore, index.html, package.json, vite.config.js
     ├── public/               # favicon e assets estáticos
     └── src/
         ├── components/       # Header, AnimalCard, PerfilOngModal, FormAnimal, DoacaoModal, ItensModal, AbaApadrinhamentos...
@@ -102,7 +104,27 @@ atividade_ongs/
 
 ---
 
-## Como Rodar Localmente
+## Como Rodar com Docker (Recomendado para o Grupo)
+
+Não é necessário instalar Java, Node.js nem PostgreSQL — apenas o **Docker Desktop**:
+
+```powershell
+# 1. Crie seu arquivo local de variáveis (ignorado pelo Git)
+copy .env.example .env
+
+# 2. Suba PostgreSQL + Back-end + Front-end (Nginx com proxy /api)
+docker compose up --build
+```
+
+- **Aplicação completa:** http://localhost:3000
+- **API direta (opcional):** http://localhost:8080/api/status
+- **PostgreSQL do container:** porta `55432` no host (evita conflito com PostgreSQL local)
+- **Parar os containers:** `docker compose down` *(use `docker compose down -v` para zerar o banco)*
+- Para ativar **Asaas Sandbox** no Docker, basta alterar `PAYMENT_PROVIDER=asaas` e preencher `ASAAS_API_KEY` no seu arquivo `.env` local.
+
+---
+
+## Como Rodar Localmente (Sem Docker)
 
 ### Pré-requisitos
 - **JDK 21+**
@@ -122,7 +144,7 @@ API disponível em **http://localhost:8080** (`http://localhost:8080/api/status`
 
 ### 2. Subir o Front-end (Terminal 2)
 ```powershell
-cd frontend-react
+cd frontend
 npm.cmd install
 npm.cmd run dev
 ```
@@ -162,7 +184,7 @@ Executa os 6 testes integrados (`AuthMultiOngIntegrationTest`, `AnimalFotoItemAt
 
 ### Front-end (lint e build)
 ```powershell
-cd frontend-react
+cd frontend
 npm.cmd run lint
 npm.cmd run build
 ```
@@ -172,3 +194,9 @@ npm.cmd run build
 ## Produção
 
 Ative o perfil `prod` (`SPRING_PROFILES_ACTIVE=prod`), que exige `JWT_SECRET` (≥ 48 bytes), `CORS_ALLOWED_ORIGINS`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, desabilita o seed automático e aplica `spring.jpa.hibernate.ddl-auto=validate`.
+
+No deploy em nuvem via Docker (ex.: **Railway**), configure no serviço `frontend`:
+- `VITE_API_URL=/api`
+- `BACKEND_URL=http://${{backend.RAILWAY_PRIVATE_DOMAIN}}:8080` *(ou URL interna/pública do backend)*
+
+E no serviço `backend`, inclua o domínio público do frontend em `CORS_ALLOWED_ORIGINS` (ex.: `https://centralpets.up.railway.app`).
