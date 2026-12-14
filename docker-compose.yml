@@ -46,7 +46,7 @@ services:
 
   frontend:
     build:
-      context: ./react
+      context: ./frontend
       dockerfile: Dockerfile
       args:
         VITE_API_URL: /api
