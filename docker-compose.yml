@@ -46,7 +46,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend-react
+      context: ./frontend
       dockerfile: Dockerfile
       args:
         VITE_API_URL: /api
@@ -55,6 +55,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    environment:
+      BACKEND_URL: http://backend:8080
     ports:
       - "${FRONTEND_PORT:-3000}:80"
 
