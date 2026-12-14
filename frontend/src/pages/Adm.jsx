@@ -31,6 +31,7 @@ function AbaAnimais({ animais, onVerDoacoes, onAtualizacoes, onEditar, onInativa
   const [status, setStatus] = useState('todos');
   const [urgentes, setUrgentes] = useState(false);
   const [especie, setEspecie] = useState('');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   const especies = useMemo(() => especiesAnunciadas(animais), [animais]);
 
@@ -55,56 +56,75 @@ function AbaAnimais({ animais, onVerDoacoes, onAtualizacoes, onEditar, onInativa
     );
   }
 
+  const qtdFiltrosAtivos =
+    Number(ordem !== 'padrao') +
+    Number(status !== 'todos') +
+    Number(Boolean(especie)) +
+    Number(urgentes);
+
   return (
     <>
       <div className="filtros">
-        <label className="field">
-          <span>Buscar por nome</span>
-          <input
-            type="search"
-            placeholder="Nome do animal"
-            value={busca}
-            onChange={(evento) => setBusca(evento.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>Ordenar por</span>
-          <select value={ordem} onChange={(evento) => setOrdem(evento.target.value)}>
-            <option value="padrao">Padrão</option>
-            <option value="nome">Nome (A–Z)</option>
-            <option value="menor">Menos arrecadado primeiro</option>
-            <option value="meta">Maior meta</option>
-         <option value="urgentes">Casos urgentes</option>
-         <option value="recentes">Anúncios mais recentes</option>
-         <option value="antigos">Anúncios mais antigos</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>Situação</span>
-          <select value={status} onChange={(evento) => setStatus(evento.target.value)}>
-            <option value="todos">Todos</option>
-            <option value="ATIVO">Ativos</option>
-            <option value="INATIVO">Inativos</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>Espécie</span>
-          <select value={especie} onChange={(evento) => setEspecie(evento.target.value)}>
-            <option value="">Todas</option>
-            {especies.map((e) => <option key={e} value={e}>{e}</option>)}
-          </select>
-        </label>
-        <label className="filtro-check">
-          <input
-            type="checkbox"
-            checked={urgentes}
-            onChange={(evento) => setUrgentes(evento.target.checked)}
-          />
-          Só casos urgentes
-        </label>
-        <button className="btn btn-ghost btn-sm" type="button" onClick={limpar}>
-          Limpar filtros
-        </button>
+        <div className="filtros-topo">
+          <label className="field">
+            <span>Buscar por nome</span>
+            <input
+              type="search"
+              placeholder="Nome do animal"
+              value={busca}
+              onChange={(evento) => setBusca(evento.target.value)}
+            />
+          </label>
+          <button
+            className={`btn btn-sm filtros-toggle-mobile ${filtrosAbertos || qtdFiltrosAtivos > 0 ? 'btn-soft' : 'btn-ghost'}`}
+            type="button"
+            aria-expanded={filtrosAbertos}
+            onClick={() => setFiltrosAbertos((aberto) => !aberto)}
+          >
+            {filtrosAbertos ? 'Ocultar filtros' : 'Filtros'}
+            {qtdFiltrosAtivos > 0 && ` (${qtdFiltrosAtivos})`}
+          </button>
+        </div>
+        <div className={`filtros-extras ${filtrosAbertos ? 'abertos' : ''}`}>
+          <label className="field">
+            <span>Ordenar por</span>
+            <select value={ordem} onChange={(evento) => setOrdem(evento.target.value)}>
+              <option value="padrao">Padrão</option>
+              <option value="nome">Nome (A–Z)</option>
+              <option value="menor">Menos arrecadado primeiro</option>
+              <option value="meta">Maior meta</option>
+              <option value="urgentes">Casos urgentes</option>
+              <option value="recentes">Anúncios mais recentes</option>
+              <option value="antigos">Anúncios mais antigos</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Situação</span>
+            <select value={status} onChange={(evento) => setStatus(evento.target.value)}>
+              <option value="todos">Todos</option>
+              <option value="ATIVO">Ativos</option>
+              <option value="INATIVO">Inativos</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Espécie</span>
+            <select value={especie} onChange={(evento) => setEspecie(evento.target.value)}>
+              <option value="">Todas</option>
+              {especies.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </label>
+          <label className="filtro-check">
+            <input
+              type="checkbox"
+              checked={urgentes}
+              onChange={(evento) => setUrgentes(evento.target.checked)}
+            />
+            Só casos urgentes
+          </label>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={limpar}>
+            Limpar filtros
+          </button>
+        </div>
       </div>
 
       {visiveis.length > 0 ? (

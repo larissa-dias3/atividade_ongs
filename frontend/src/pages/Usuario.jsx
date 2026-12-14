@@ -65,6 +65,7 @@ export default function Usuario() {
   const [urgentes, setUrgentes] = useState(false);
   const [especie, setEspecie] = useState('');
   const [ongSelecionada, setOngSelecionada] = useState('');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [buscandoOng, setBuscandoOng] = useState(false);
   const [buscaOng, setBuscaOng] = useState('');
   const [perfilOngAberto, setPerfilOngAberto] = useState(null);
@@ -191,6 +192,12 @@ export default function Usuario() {
     }
   }
 
+  const qtdFiltrosAtivos =
+    Number(ordem !== 'padrao') +
+    Number(Boolean(especie)) +
+    Number(urgentes) +
+    Number(Boolean(ongSelecionada));
+
   return (
     <>
       <div className="page-head">
@@ -216,48 +223,61 @@ export default function Usuario() {
       {aba === 'animais' && (
         <section>
           <div className="filtros">
-            <label className="field">
-              <span>Buscar por nome</span>
-              <input
-                type="search"
-                placeholder="Nome do animal"
-                value={busca}
-                onChange={(evento) => setBusca(evento.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Ordenar por</span>
-              <select value={ordem} onChange={(evento) => setOrdem(evento.target.value)}>
-                <option value="padrao">Padrão</option>
-                <option value="nome">Nome (A–Z)</option>
-                <option value="menor">Menos arrecadado primeiro</option>
-                <option value="meta">Maior meta</option>
-                <option value="urgentes">Casos urgentes</option>
-                <option value="recentes">Anúncios mais recentes</option>
-                <option value="antigos">Anúncios mais antigos</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Espécie</span>
-              <select value={especie} onChange={(evento) => setEspecie(evento.target.value)}>
-                <option value="">Todas</option>
-                {especies.map((e) => <option key={e} value={e}>{e}</option>)}
-              </select>
-            </label>
-            <label className="filtro-check">
-              <input
-                type="checkbox"
-                checked={urgentes}
-                onChange={(evento) => setUrgentes(evento.target.checked)}
-              />
-              Só casos urgentes
-            </label>
-            <button className="btn btn-ghost btn-sm" type="button" onClick={() => setBuscandoOng(true)}>
-              Buscar por ONG/Tutor
-            </button>
-            <button className="btn btn-ghost btn-sm" type="button" onClick={limparFiltros}>
-              Limpar filtros
-            </button>
+            <div className="filtros-topo">
+              <label className="field">
+                <span>Buscar por nome</span>
+                <input
+                  type="search"
+                  placeholder="Nome do animal"
+                  value={busca}
+                  onChange={(evento) => setBusca(evento.target.value)}
+                />
+              </label>
+              <button
+                className={`btn btn-sm filtros-toggle-mobile ${filtrosAbertos || qtdFiltrosAtivos > 0 ? 'btn-soft' : 'btn-ghost'}`}
+                type="button"
+                aria-expanded={filtrosAbertos}
+                onClick={() => setFiltrosAbertos((aberto) => !aberto)}
+              >
+                {filtrosAbertos ? 'Ocultar filtros' : 'Filtros'}
+                {qtdFiltrosAtivos > 0 && ` (${qtdFiltrosAtivos})`}
+              </button>
+            </div>
+            <div className={`filtros-extras ${filtrosAbertos ? 'abertos' : ''}`}>
+              <label className="field">
+                <span>Ordenar por</span>
+                <select value={ordem} onChange={(evento) => setOrdem(evento.target.value)}>
+                  <option value="padrao">Padrão</option>
+                  <option value="nome">Nome (A–Z)</option>
+                  <option value="menor">Menos arrecadado primeiro</option>
+                  <option value="meta">Maior meta</option>
+                  <option value="urgentes">Casos urgentes</option>
+                  <option value="recentes">Anúncios mais recentes</option>
+                  <option value="antigos">Anúncios mais antigos</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Espécie</span>
+                <select value={especie} onChange={(evento) => setEspecie(evento.target.value)}>
+                  <option value="">Todas</option>
+                  {especies.map((e) => <option key={e} value={e}>{e}</option>)}
+                </select>
+              </label>
+              <label className="filtro-check">
+                <input
+                  type="checkbox"
+                  checked={urgentes}
+                  onChange={(evento) => setUrgentes(evento.target.checked)}
+                />
+                Só casos urgentes
+              </label>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setBuscandoOng(true)}>
+                Buscar por ONG/Tutor
+              </button>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={limparFiltros}>
+                Limpar filtros
+              </button>
+            </div>
           </div>
 
           {ongSelecionada && (
@@ -422,7 +442,7 @@ export default function Usuario() {
 
           {minhas.length > 0 ? (
             <div className="card table-wrap">
-              <table className="table">
+              <table className="table table-responsive">
                 <thead>
                   <tr>
                     <th>Data</th>
@@ -443,13 +463,13 @@ export default function Usuario() {
 
                     return (
                       <tr key={doacao.id}>
-                        <td>{fmtData(doacao.data)}</td>
-                        <td>{doacao.id}</td>
-                        <td>{animal?.nome || '—'}</td>
-                        <td>{rotuloForma(doacao)}</td>
-                        <td className="valor">{fmtMoeda(doacao.valor)}</td>
-                        <td><span className={`badge ${st.classe}`}>{st.texto}</span></td>
-                        <td style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <td data-label="Data">{fmtData(doacao.data)}</td>
+                        <td data-label="Código">#{doacao.id}</td>
+                        <td data-label="Animal">{animal?.nome || '—'}</td>
+                        <td data-label="Forma">{rotuloForma(doacao)}</td>
+                        <td data-label="Valor" className="valor">{fmtMoeda(doacao.valor)}</td>
+                        <td data-label="Status"><span className={`badge ${st.classe}`}>{st.texto}</span></td>
+                        <td data-label="Ações" className="td-acoes">
                           {pendente && rotaInterna && (
                             <Link className="btn btn-primary btn-sm" to={rotaInterna}>Pagar</Link>
                           )}
